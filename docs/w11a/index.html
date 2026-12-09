@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>W11A YOLO Segmentation and SAM</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+  :root {
+    --bg: #fafaf7; --fg: #1d1d1f; --muted: #5f6368; --card: #ffffff;
+    --border: #e3e3de; --accent: #0b6e4f; --accent-soft: #e4f2ec;
+    --code-bg: #f6f8fa; --warn: #8a5a00; --warn-soft: #fff4dc;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #141414; --fg: #ececec; --muted: #a0a0a0; --card: #1d1d1d;
+      --border: #333; --accent: #4cc398; --accent-soft: #17302a;
+      --code-bg: #0d1117; --warn: #f0c060; --warn-soft: #2e2510;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #141414; --fg: #ececec; --muted: #a0a0a0; --card: #1d1d1d;
+    --border: #333; --accent: #4cc398; --accent-soft: #17302a;
+    --code-bg: #0d1117; --warn: #f0c060; --warn-soft: #2e2510;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 820px; margin: 0 auto; padding: 32px 16px 80px; }
+  header .course { color: var(--muted); font-size: 14px; letter-spacing: .04em; text-transform: uppercase; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 6px 0 8px; }
+  h2 { font-size: 21px; margin: 0 0 6px; }
+  .lead { color: var(--muted); margin: 0 0 20px; }
+  nav.toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 28px; }
+  nav.toc a {
+    font-size: 14px; text-decoration: none; color: var(--accent);
+    border: 1px solid var(--border); background: var(--card);
+    padding: 4px 10px; border-radius: 999px;
+  }
+  section.step {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px; margin: 0 0 18px;
+  }
+  .num {
+    display: inline-block; background: var(--accent); color: #fff;
+    font-weight: 600; font-size: 13px; border-radius: 6px; padding: 1px 8px; margin-bottom: 6px;
+  }
+  .codewrap { position: relative; margin: 12px 0; }
+  pre { margin: 0; border-radius: 8px; border: 1px solid var(--border); overflow-x: auto; }
+  pre code.hljs { background: var(--code-bg); padding: 14px 16px; font-size: 14px; line-height: 1.5; }
+  .copy {
+    position: absolute; top: 8px; right: 8px; cursor: pointer;
+    font: 600 13px system-ui, sans-serif; color: #fff; background: var(--accent);
+    border: 0; border-radius: 6px; padding: 5px 12px;
+  }
+  .copy.done { background: #555; }
+  .note {
+    border-left: 4px solid var(--accent); background: var(--accent-soft);
+    padding: 10px 14px; border-radius: 0 8px 8px 0; margin: 12px 0 0; font-size: 15px;
+  }
+  .note.warn { border-color: var(--warn); background: var(--warn-soft); }
+  code:not(.hljs) {
+    font-family: ui-monospace, Consolas, monospace; font-size: 14px;
+    background: var(--code-bg); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px;
+  }
+  ul, ol { padding-left: 22px; }
+  li { margin: 4px 0; }
+  a { color: var(--accent); }
+  .download {
+    display: inline-block; margin-top: 8px; padding: 8px 14px; border-radius: 8px;
+    background: var(--accent); color: #fff; text-decoration: none; font-weight: 600;
+  }
+  footer { color: var(--muted); font-size: 14px; margin-top: 32px; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="course">MCTA 4364 Machine Vision · Week 11A</div>
+  <h1>Segmentation with YOLO and SAM</h1>
+  <p class="lead">Last time YOLO gave us boxes. Today the same API gives us <strong>masks</strong>: the exact pixels of
+  every object. We look inside the masks, use them to measure and edit images, run a live "virtual background",
+  and finish with Segment Anything. Copy each block, paste it at the bottom of your file, and run it.</p>
+</header>
+
+<nav class="toc">
+  <a href="#setup">0 · Setup</a>
+  <a href="#s1">1 · Predict</a>
+  <a href="#s2">2 · Masks</a>
+  <a href="#s3">3 · Use the mask</a>
+  <a href="#s4">4 · Webcam</a>
+  <a href="#s5">5 · SAM</a>
+  <a href="#ex">Exercises</a>
+</nav>
+
+<section class="step" id="setup">
+  <span class="num">Step 0</span>
+  <h2>Setup in VS Code</h2>
+  <ol>
+    <li>Use the same Python as Week 7B. Create a folder, e.g. <code>mv_week11</code>, and open it with <em>File → Open Folder</em>.</li>
+    <li>Open a terminal (<em>Terminal → New Terminal</em>) and update the package:</li>
+  </ol>
+  <div class="codewrap"><pre><code class="language-bash">pip install -U ultralytics</code></pre></div>
+  <ol start="3">
+    <li>Create a new file <code>w11a.py</code>.</li>
+    <li>For each step: copy the block, paste it at the <strong>bottom</strong> of <code>w11a.py</code>, then press
+      ▶ <strong>Run Python File</strong>.</li>
+    <li>When an image window opens, click on it and press <strong>any key</strong> to continue.</li>
+  </ol>
+  <p class="note">Only one thing changes from detection: the weights file. <code>yolo26n.pt</code> gives boxes,
+  <code>yolo26n<strong>-seg</strong>.pt</code> gives boxes <strong>and masks</strong>. Pose, OBB and classify work the same way
+  (<code>-pose</code>, <code>-obb</code>, <code>-cls</code>).</p>
+</section>
+
+<section class="step" id="s1">
+  <span class="num">Step 1</span>
+  <h2>Segment one image</h2>
+  <div class="codewrap"><pre><code class="language-python"># ===== Step 1 — Segment one image =====
+from ultralytics import YOLO
+import cv2
+import numpy as np
+
+model = YOLO("yolo26n-seg.pt")      # -seg = segmentation weights (downloads the first time)
+r = model.predict("https://ultralytics.com/images/bus.jpg")[0]
+
+bus = r.orig_img.copy()             # keep the original image for Step 5
+annotated = r.plot()                # boxes + masks drawn
+cv2.imshow("Step 1 - masks", cv2.resize(annotated, None, fx=0.7, fy=0.7))
+cv2.waitKey(0)
+cv2.destroyAllWindows()</code></pre></div>
+  <p class="note">Expected for bus.jpg: 4 persons and 1 bus, each with a coloured mask on top of its box.
+  The command-line version is <code>yolo segment predict model=yolo26n-seg.pt source=bus.jpg</code>.</p>
+</section>
+
+<section class="step" id="s2">
+  <span class="num">Step 2</span>
+  <h2>Look inside the masks</h2>
+  <div class="codewrap"><pre><code class="language-python"># ===== Step 2 — Look inside the masks =====
+print("boxes:", r.boxes.xyxy.shape)     # (N, 4) as in detection
+print("masks:", r.masks.data.shape)     # (N, H', W') 0/1, model input size
+print("image:", r.orig_shape)           # (H, W) of the original image
+
+for box, poly in zip(r.boxes, r.masks.xy):
+    name = r.names[int(box.cls)]
+    conf = float(box.conf)
+    print(f"{name:8s} {conf:.2f}  polygon: {len(poly)} points")</code></pre></div>
+  <p class="note">Every object now has a mask in two forms:</p>
+  <ul>
+    <li><code>r.masks.data</code>: a stack of 0/1 bitmaps, <code>(5, 640, 480)</code> for bus.jpg. That is the
+      <strong>model input size</strong>, not the original 1080 × 810.</li>
+    <li><code>r.masks.xy</code>: one polygon per object, as (x, y) points in <strong>original image pixels</strong>.
+      Use this one with OpenCV.</li>
+    <li><code>r.masks.xyn</code>: the same polygons normalised to 0–1 (the YOLO label format).</li>
+  </ul>
+  <p class="note warn">If nothing is detected, <code>r.masks</code> is <code>None</code>. Check
+  <code>if r.masks is not None:</code> before using it, especially in a webcam loop.</p>
+</section>
+
+<section class="step" id="s3">
+  <span class="num">Step 3</span>
+  <h2>Use the mask: area, colour splash, cut-out</h2>
+  <div class="codewrap"><pre><code class="language-python"># ===== Step 3 — Use the mask: area, colour splash, cut-out =====
+img = r.orig_img.copy()
+H, W = img.shape[:2]
+person = np.zeros((H, W), np.uint8)
+
+for box, poly in zip(r.boxes, r.masks.xy):
+    if r.names[int(box.cls)] == "person" and len(poly):
+        cv2.fillPoly(person, [poly.astype(np.int32)], 255)
+
+n = cv2.countNonZero(person)
+print(f"person pixels: {n}  = {n / (H * W):.1%} of image")
+
+# colour splash: colour inside the mask, grey outside
+grey = cv2.cvtColor(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), cv2.COLOR_GRAY2BGR)
+splash = np.where(person[..., None] &gt; 0, img, grey)
+
+# cut-out: black outside the mask
+cutout = cv2.bitwise_and(img, img, mask=person)
+
+cv2.imshow("Step 3 - splash", cv2.resize(splash, None, fx=0.6, fy=0.6))
+cv2.imshow("Step 3 - cutout", cv2.resize(cutout, None, fx=0.6, fy=0.6))
+cv2.waitKey(0)
+cv2.destroyAllWindows()</code></pre></div>
+  <p class="note">We draw every person polygon into one black image with <code>cv2.fillPoly</code>. The result is an
+  ordinary 0/255 mask, so everything from Weeks 3–4 works on it: <code>countNonZero</code>, <code>bitwise_and</code>,
+  contours, moments, morphology. For bus.jpg the persons cover about 13% of the image.</p>
+  <p class="note"><code>np.where(mask, A, B)</code> picks pixel A where the mask is on and pixel B elsewhere.
+  <code>person[..., None]</code> adds a channel axis so the 2-D mask matches the 3-channel image.</p>
+</section>
+
+<section class="step" id="s4">
+  <span class="num">Step 4</span>
+  <h2>Webcam: blur everything except people</h2>
+  <div class="codewrap"><pre><code class="language-python"># ===== Step 4 — Webcam: blur everything except people (press q to quit) =====
+import time
+
+cap = cv2.VideoCapture(0)               # 0 = laptop webcam; or a video path
+prev = time.time()
+
+while cap.isOpened():
+    ok, frame = cap.read()
+    if not ok:
+        break
+    r = model.predict(frame, classes=[0], verbose=False)[0]   # 0 = person
+
+    mask = np.zeros(frame.shape[:2], np.uint8)
+    if r.masks is not None:
+        for poly in r.masks.xy:
+            if len(poly):
+                cv2.fillPoly(mask, [poly.astype(np.int32)], 255)
+
+    blur = cv2.GaussianBlur(frame, (55, 55), 0)
+    out = np.where(mask[..., None] &gt; 0, frame, blur)
+
+    now = time.time(); fps = 1 / (now - prev); prev = now
+    cv2.putText(out, f"FPS {fps:.1f}", (20, 40),
+                cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 255), 2)
+    cv2.imshow("Step 4 - virtual background", out)
+    if cv2.waitKey(1) &amp; 0xFF == ord("q"):
+        break
+cap.release()
+cv2.destroyAllWindows()</code></pre></div>
+  <p class="note">This is how the background blur in video-call apps works: a small person-segmentation model runs on
+  every frame. <code>classes=[0]</code> keeps only persons. Click on the video window, then press <strong>q</strong> to stop.</p>
+  <p class="note warn">Edges look rough because masks are predicted at 1/4 of the input size and upscaled. Try
+  <code>model.predict(frame, classes=[0], retina_masks=True, verbose=False)</code> and compare the edges and the FPS.
+  No webcam? Put a video file path instead of <code>0</code>.</p>
+</section>
+
+<section class="step" id="s5">
+  <span class="num">Step 5</span>
+  <h2>Segment Anything (SAM): click on an object</h2>
+  <div class="codewrap"><pre><code class="language-python"># ===== Step 5 — Segment Anything (SAM): click on an object =====
+from ultralytics import SAM
+
+sam = SAM("sam2.1_b.pt")                # Segment Anything 2.1 base (~160 MB download, once)
+img = bus.copy()                        # the bus image from Step 1 (r now holds a webcam frame)
+
+# a) box prompt: x1, y1, x2, y2 in pixels
+res = sam(img, bboxes=[[50, 400, 250, 900]])[0]
+cv2.imshow("Step 5 - SAM box prompt", cv2.resize(res.plot(), None, fx=0.6, fy=0.6))
+cv2.waitKey(0)
+cv2.destroyAllWindows()
+
+
+# b) click prompt: label 1 = "this", 0 = "not this"
+def on_click(event, x, y, flags, param):
+    if event == cv2.EVENT_LBUTTONDOWN:
+        res = sam(img, points=[[x, y]], labels=[1], verbose=False)[0]
+        cv2.imshow("click", res.plot())
+
+
+cv2.namedWindow("click")
+cv2.setMouseCallback("click", on_click)
+cv2.imshow("click", img)
+cv2.waitKey(0)
+cv2.destroyAllWindows()</code></pre></div>
+  <p class="note">SAM has no class list: it segments <strong>whatever you point at</strong>, including things that are not in
+  COCO (parts, fruit, cells, weld seams). A box is the clearest prompt; a single click can be ambiguous (the shirt or the
+  whole person?).</p>
+  <p class="note warn">SAM is heavy (~80 M parameters vs ~3 M for <code>yolo26n-seg</code>). On a laptop CPU each click can
+  take about a second. Run Step 5 on its own (comment out Step 4) if the webcam loop is in the way.</p>
+</section>
+
+<section class="step" id="ex">
+  <span class="num">Exercises</span>
+  <h2>Your turn (no copy-paste)</h2>
+  <ol>
+    <li><strong>Measure.</strong> Print every object's mask area in pixels next to its box area (<code>w × h</code>).
+      Which objects have the biggest difference, and why? If 1 px = 0.5 mm, convert the mask area to mm².</li>
+    <li><strong>Cut out.</strong> Save each person as its own transparent PNG: crop the box, then use the mask as the
+      alpha channel (<code>cv2.merge([b, g, r, mask])</code>) and <code>cv2.imwrite("person_0.png", ...)</code>.</li>
+    <li><strong>Label file.</strong> From <code>r.masks.xyn</code>, write a file <code>bus.txt</code> with one line per object:
+      <code>cls x1 y1 x2 y2 … xn yn</code>. This is exactly the YOLO-seg training label format for next week.</li>
+    <li><strong>Negative click.</strong> In Step 5, add a right-click as a <strong>negative</strong> point
+      (<code>cv2.EVENT_RBUTTONDOWN</code>, <code>labels=[1, 0]</code>). Click a person's coat, then right-click their face.
+      What changes?</li>
+    <li><strong>Challenge: virtual beach.</strong> In Step 4, replace the blur with a background photo of your choice
+      (resize it to the frame size with <code>cv2.resize</code>).</li>
+  </ol>
+  <p class="note">Before you leave: post a screenshot of your virtual background (or an exercise) on the class Padlet.</p>
+  <a class="download" href="w11a_yolo_segment.py" download>Download the full checkpoint file (.py)</a>
+</section>
+
+<footer>
+  Next week: training YOLO26 for detection and segmentation on your own data.
+  Homework: run Step 1 and Step 5 on photos from your own project.
+</footer>
+</main>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>
+  hljs.highlightAll();
+  document.querySelectorAll(".codewrap").forEach(function (wrap) {
+    var btn = document.createElement("button");
+    btn.className = "copy";
+    btn.textContent = "Copy";
+    btn.addEventListener("click", function () {
+      var text = wrap.querySelector("code").innerText;
+      var done = function () {
+        btn.textContent = "Copied ✓"; btn.classList.add("done");
+        setTimeout(function () { btn.textContent = "Copy"; btn.classList.remove("done"); }, 1500);
+      };
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(done);
+      } else {
+        var ta = document.createElement("textarea");
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        document.execCommand("copy"); document.body.removeChild(ta); done();
+      }
+    });
+    wrap.appendChild(btn);
+  });
+</script>
+</body>
+</html>
