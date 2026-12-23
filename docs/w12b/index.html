@@ -66,6 +66,7 @@
     font-family: ui-monospace, Consolas, monospace; font-size: 14px;
     background: var(--code-bg); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px;
   }
+  .file { color: var(--muted); font-size: 14px; margin: 6px 0 0; }
   ul, ol { padding-left: 22px; }
   li { margin: 4px 0; }
   a { color: var(--accent); }
@@ -84,7 +85,7 @@
 <header>
   <div class="course">MCTA 4364 Machine Vision · Week 12B</div>
   <h1>3D from One Photo</h1>
-  <p class="lead">A normal camera flattens the world: every pixel loses its <strong>distance</strong>. Today a small AI model guesses that distance back from a <strong>single photo</strong>. We use it to find the nearest object, build a 3D point cloud, and make a file you can <strong>3D print</strong>. Six short steps. Copy each block, paste it at the bottom of your file, and run it.</p>
+  <p class="lead">A normal camera flattens the world: every pixel loses its <strong>distance</strong>. Today a small AI model guesses that distance back from a <strong>single photo</strong>. We use it to find the nearest object, build a 3D point cloud, and make a file you can <strong>3D print</strong>. Six short steps. Every step is a complete program: copy it into a new file and run it.</p>
 </header>
 
 <nav class="toc">
@@ -122,17 +123,19 @@
   </ol>
   <div class="codewrap"><pre><code class="language-bash">pip install -U ultralytics transformers matplotlib</code></pre></div>
   <ol start="3">
-    <li>Create a new file <code>w12b.py</code>.</li>
-    <li>For each step: copy the block, paste it at the <strong>bottom</strong> of <code>w12b.py</code>, then press ▶ <strong>Run Python File</strong>.</li>
-    <li>When an image window opens, click on it and press <strong>any key</strong> to continue. Close the 3D plot window to continue after Step 5.</li>
+    <li>For each step, create a <strong>new file</strong>: <code>step1.py</code>, <code>step2.py</code>, and so on.</li>
+    <li>Press <strong>Copy</strong>, paste into the empty file, save (<strong>Ctrl+S</strong>), then press ▶ <strong>Run Python File</strong>. You can run the steps in any order.</li>
+    <li>When an image window opens, click on it and press <strong>any key</strong> to continue. In Step 5, close the 3D plot window to finish.</li>
   </ol>
-  <p class="note">All files you make today (<code>bus_cloud.ply</code>, <code>bus_relief.stl</code>) are saved next to your script.</p>
+  <p class="note">All files you make today (<code>bus_cloud.ply</code>, <code>bus_relief.stl</code>) are saved in the folder you opened in VS Code.</p>
+  <p class="note">Steps 1, 2, 3, 5 and 6 begin with the <strong>same start</strong>: load the photo, load the depth model, get the depth map. Look for the line <code># ---------- new in Step … ----------</code> to see what is new. Each run loads the libraries and the model again, so allow up to 30 seconds before the window opens.</p>
 </section>
 
 <section class="step" id="s1">
   <span class="num">Step 1</span>
   <h2>A depth map from one photo</h2>
   <div class="codewrap"><pre><code class="language-python"># ===== Step 1 — A depth map from one photo =====
+print("Loading, please wait (up to 30 seconds) ...")
 from transformers import pipeline
 from PIL import Image
 import numpy as np
@@ -141,7 +144,6 @@ from ultralytics.utils import ASSETS
 
 photo = cv2.imread(str(ASSETS / "bus.jpg"))                         # bus.jpg ships with ultralytics
 # photo = cv2.imread("my_photo.jpg")                                # later: try your own photo
-H, W = photo.shape[:2]
 
 depth_model = pipeline("depth-estimation", model="depth-anything/Depth-Anything-V2-Small-hf")
 
@@ -152,12 +154,15 @@ def get_depth(bgr):
     return np.array(depth_model(rgb)["depth"])
 
 
-near = get_depth(photo)
+near = get_depth(photo)                                             # the depth map: 0..255, big = near
+
+# ---------- new in Step 1 ----------
 colour = cv2.applyColorMap(near, cv2.COLORMAP_INFERNO)              # yellow = near, black = far
 cv2.imshow("Step 1 - photo | depth", cv2.resize(np.hstack([photo, colour]), None, fx=0.5, fy=0.5))
 cv2.waitKey(0)
 cv2.destroyAllWindows()
 </code></pre></div>
+  <p class="file">Complete program: save it as <code>step1.py</code> and run it. No other step is needed. <a href="step1.py" download>Download step1.py</a></p>
   <p class="note">One function, <code>get_depth()</code>, does all the work. It returns an image the same size as the photo,
      where every pixel is a number from 0 to 255: <strong>big = near, small = far</strong>. With the INFERNO colour map, yellow is near and black is far.</p>
      <img class="fig" src="fig_depth.jpg" alt="bus photo and its depth map">
@@ -168,6 +173,29 @@ cv2.destroyAllWindows()
   <span class="num">Step 2</span>
   <h2>Read the depth with your mouse</h2>
   <div class="codewrap"><pre><code class="language-python"># ===== Step 2 — Read the depth with your mouse =====
+print("Loading, please wait (up to 30 seconds) ...")
+from transformers import pipeline
+from PIL import Image
+import numpy as np
+import cv2
+from ultralytics.utils import ASSETS
+
+photo = cv2.imread(str(ASSETS / "bus.jpg"))                         # bus.jpg ships with ultralytics
+# photo = cv2.imread("my_photo.jpg")                                # later: try your own photo
+
+depth_model = pipeline("depth-estimation", model="depth-anything/Depth-Anything-V2-Small-hf")
+
+
+def get_depth(bgr):
+    """BGR image -&gt; H x W array of 0..255. Big number = NEAR, small number = FAR."""
+    rgb = Image.fromarray(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB))
+    return np.array(depth_model(rgb)["depth"])
+
+
+near = get_depth(photo)                                             # the depth map: 0..255, big = near
+
+# ---------- new in Step 2 ----------
+colour = cv2.applyColorMap(near, cv2.COLORMAP_INFERNO)              # yellow = near, black = far
 print("depth map:", near.shape, near.dtype, "min", near.min(), "max", near.max())
 
 
@@ -183,6 +211,7 @@ cv2.imshow("Step 2 - click to read", cv2.resize(colour, None, fx=0.5, fy=0.5))
 cv2.waitKey(0)
 cv2.destroyAllWindows()
 </code></pre></div>
+  <p class="file">Complete program: save it as <code>step2.py</code> and run it. No other step is needed. <a href="step2.py" download>Download step2.py</a></p>
   <p class="note">Click the people, the bus, the road and the sky. For bus.jpg: the road at the bottom is about <strong>208</strong>,
      the bus side about <strong>83</strong>, the building at the top about <strong>18</strong>. Press any key to close.</p>
      <p class="note warn">These numbers are <strong>not metres</strong>. They only say which pixel is nearer than which (see the box at the top).</p>
@@ -192,6 +221,28 @@ cv2.destroyAllWindows()
   <span class="num">Step 3</span>
   <h2>YOLO + depth: which object is nearest?</h2>
   <div class="codewrap"><pre><code class="language-python"># ===== Step 3 — YOLO + depth: which object is nearest? =====
+print("Loading, please wait (up to 30 seconds) ...")
+from transformers import pipeline
+from PIL import Image
+import numpy as np
+import cv2
+from ultralytics.utils import ASSETS
+
+photo = cv2.imread(str(ASSETS / "bus.jpg"))                         # bus.jpg ships with ultralytics
+# photo = cv2.imread("my_photo.jpg")                                # later: try your own photo
+
+depth_model = pipeline("depth-estimation", model="depth-anything/Depth-Anything-V2-Small-hf")
+
+
+def get_depth(bgr):
+    """BGR image -&gt; H x W array of 0..255. Big number = NEAR, small number = FAR."""
+    rgb = Image.fromarray(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB))
+    return np.array(depth_model(rgb)["depth"])
+
+
+near = get_depth(photo)                                             # the depth map: 0..255, big = near
+
+# ---------- new in Step 3 ----------
 from ultralytics import YOLO
 
 yolo = YOLO("yolo26n.pt")
@@ -215,6 +266,7 @@ cv2.imshow("Step 3 - nearest first", cv2.resize(view, None, fx=0.6, fy=0.6))
 cv2.waitKey(0)
 cv2.destroyAllWindows()
 </code></pre></div>
+  <p class="file">Complete program: save it as <code>step3.py</code> and run it. No other step is needed. <a href="step3.py" download>Download step3.py</a></p>
   <p class="note">Two models working together: <strong>YOLO says <em>what</em></strong> and where (the box), <strong>depth says <em>how near</em></strong>.
      We take the <strong>median</strong> depth inside each box. Why not the mean? The box also contains background, and the median is not pulled down by it.</p>
      <table><tr><th>Rank</th><th>Object</th><th>Nearness</th></tr>
@@ -228,6 +280,25 @@ cv2.destroyAllWindows()
   <span class="num">Step 4</span>
   <h2>Webcam: "TOO CLOSE" warning</h2>
   <div class="codewrap"><pre><code class="language-python"># ===== Step 4 — Webcam: "TOO CLOSE" warning (press q to quit) =====
+print("Loading, please wait (up to 30 seconds) ...")
+from transformers import pipeline
+from PIL import Image
+import numpy as np
+import cv2
+
+depth_model = pipeline("depth-estimation", model="depth-anything/Depth-Anything-V2-Small-hf")
+
+
+def get_depth(bgr):
+    """BGR image -&gt; H x W array of 0..255. Big number = NEAR, small number = FAR."""
+    rgb = Image.fromarray(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB))
+    return np.array(depth_model(rgb)["depth"])
+
+
+# ---------- new in Step 4 ----------
+from ultralytics import YOLO
+
+yolo = YOLO("yolo26n.pt")
 TOO_CLOSE = 200                                                     # tune this for your room
 cap = cv2.VideoCapture(0)                                           # 0 = laptop webcam
 while cap.isOpened():
@@ -252,6 +323,7 @@ while cap.isOpened():
 cap.release()
 cv2.destroyAllWindows()
 </code></pre></div>
+  <p class="file">Complete program: save it as <code>step4.py</code> and run it. No other step is needed. <a href="step4.py" download>Download step4.py</a></p>
   <p class="note">The same idea, live. Walk towards your laptop: the box turns <strong>red</strong> when your nearness goes above
      <code>TOO_CLOSE</code>. The small picture in the top-right corner is the live depth map. Click on the window, then press <strong>q</strong> to stop.</p>
      <p class="note warn">It is slow: about <strong>1 frame per second</strong> on a laptop CPU, because the depth model is much bigger than YOLO.
@@ -262,8 +334,31 @@ cv2.destroyAllWindows()
   <span class="num">Step 5</span>
   <h2>From depth to a 3D point cloud</h2>
   <div class="codewrap"><pre><code class="language-python"># ===== Step 5 — From depth to a 3D point cloud =====
+print("Loading, please wait (up to 30 seconds) ...")
+from transformers import pipeline
+from PIL import Image
+import numpy as np
+import cv2
+from ultralytics.utils import ASSETS
+
+photo = cv2.imread(str(ASSETS / "bus.jpg"))                         # bus.jpg ships with ultralytics
+# photo = cv2.imread("my_photo.jpg")                                # later: try your own photo
+
+depth_model = pipeline("depth-estimation", model="depth-anything/Depth-Anything-V2-Small-hf")
+
+
+def get_depth(bgr):
+    """BGR image -&gt; H x W array of 0..255. Big number = NEAR, small number = FAR."""
+    rgb = Image.fromarray(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB))
+    return np.array(depth_model(rgb)["depth"])
+
+
+near = get_depth(photo)                                             # the depth map: 0..255, big = near
+
+# ---------- new in Step 5 ----------
 import matplotlib.pyplot as plt
 
+H, W = photo.shape[:2]
 step = 6                                                            # keep every 6th pixel (fewer points)
 v, u = np.mgrid[0:H:step, 0:W:step]                                 # pixel rows (v) and columns (u)
 n = near[::step, ::step].astype(np.float32)
@@ -290,6 +385,7 @@ with open("bus_cloud.ply", "w") as fh:                              # PLY = a st
         fh.write(f"{x:.4f} {y:.4f} {z:.4f} {int(rr)} {int(g)} {int(b)}\n")
 print("saved bus_cloud.ply with", len(pts), "points")
 </code></pre></div>
+  <p class="file">Complete program: save it as <code>step5.py</code> and run it. No other step is needed. <a href="step5.py" download>Download step5.py</a></p>
   <p class="note">Every pixel becomes a 3D point (X, Y, Z). This is the <strong>pinhole camera model, run backwards</strong>:
      the camera does <code>u = f·X/Z</code>; we know <code>u</code> and <code>Z</code>, so <code>X = u·Z/f</code>.</p>
      <ul><li><code>Z = 1 / (nearness/255 + 0.1)</code>: big nearness gives a small distance. The units are relative, not metres.</li>
@@ -304,6 +400,28 @@ print("saved bus_cloud.ply with", len(pts), "points")
   <span class="num">Step 6</span>
   <h2>Photo → 3D-printable relief (STL)</h2>
   <div class="codewrap"><pre><code class="language-python"># ===== Step 6 — Photo -&gt; 3D-printable relief (STL) =====
+print("Loading, please wait (up to 30 seconds) ...")
+from transformers import pipeline
+from PIL import Image
+import numpy as np
+import cv2
+from ultralytics.utils import ASSETS
+
+photo = cv2.imread(str(ASSETS / "bus.jpg"))                         # bus.jpg ships with ultralytics
+# photo = cv2.imread("my_photo.jpg")                                # later: try your own photo
+
+depth_model = pipeline("depth-estimation", model="depth-anything/Depth-Anything-V2-Small-hf")
+
+
+def get_depth(bgr):
+    """BGR image -&gt; H x W array of 0..255. Big number = NEAR, small number = FAR."""
+    rgb = Image.fromarray(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB))
+    return np.array(depth_model(rgb)["depth"])
+
+
+near = get_depth(photo)                                             # the depth map: 0..255, big = near
+
+# ---------- new in Step 6 ----------
 import struct
 
 
@@ -338,11 +456,13 @@ def save_relief_stl(height, path, width_mm=100, max_mm=8, base_mm=2):
     print(f"saved {path}: {len(tris)} triangles, {width_mm} x {width_mm * (h - 1) / (w - 1):.0f} mm")
 
 
+H, W = photo.shape[:2]
 relief = cv2.resize(near, (200, int(200 * H / W)))                  # 200 px wide is enough for printing
 relief = cv2.GaussianBlur(relief, (5, 5), 0)                        # smooth, so the print is not spiky
 save_relief_stl(relief, "bus_relief.stl")
 # Open bus_relief.stl in a slicer (Cura, PrusaSlicer, Bambu Studio) or drag it into https://www.viewstl.com
 </code></pre></div>
+  <p class="file">Complete program: save it as <code>step6.py</code> and run it. No other step is needed. <a href="step6.py" download>Download step6.py</a></p>
   <p class="note">Treat the depth map as a <strong>height map</strong>: near pixels become tall, far pixels become low. Every 2 × 2 group
      of pixels becomes 2 triangles, and we add a flat bottom and 4 side walls so the model is a closed solid that a printer can slice.</p>
      <p class="note">The result for bus.jpg: <strong>100 × 133 mm</strong>, 2 mm base, up to 8 mm relief, about 213 000 triangles. Drag
@@ -357,13 +477,13 @@ save_relief_stl(relief, "bus_relief.stl")
   <ol>
     <li><strong>Metres from one known distance.</strong> In the webcam loop, stand exactly 1 m from the laptop and print your nearness <code>n1</code>.
       Distance is roughly proportional to 1 / nearness, so at any time <code>distance ≈ 1.0 × n1 / n</code> metres. Print it on the box. Check it at 2 m. How wrong is it? Hint: every frame is rescaled so its nearest pixel becomes 255. What happens to your number when a hand comes close to the camera?</li>
-    <li><strong>Your own photo.</strong> Change the photo in Step 1 to a picture from your phone (a corridor, a car park, your project scene). Which object is nearest in Step 3? Is it right?</li>
+    <li><strong>Your own photo.</strong> In <code>step3.py</code>, change the photo to a picture from your phone (a corridor, a car park, your project scene). Which object is nearest? Is it right?</li>
     <li><strong>Stop sign for a robot.</strong> In Step 4, detect <em>any</em> COCO class (remove <code>classes=[0]</code>) and show the name of the nearest object only, in large red text.</li>
     <li><strong>Better relief.</strong> In Step 6, try <code>max_mm=15</code> and a relief 400 px wide. Open both STL files. What changes, and why does the file get bigger?</li>
     <li><strong>Challenge: a face relief.</strong> Take a selfie, use YOLO-seg from Week 11A to keep only the person (set the background to 0 in <code>near</code>), then make the STL.</li>
   </ol>
   <p class="note">Before you leave: post a screenshot of your Step 3 ranking, your point cloud or your STL on the class Padlet.</p>
-  <a class="download" href="w12b_depth_3d.py" download>Download the full checkpoint file (.py)</a>
+  <a class="download" href="w12b_depth_3d.py" download>Download all six steps in one file (.py)</a>
 </section>
 
 <footer>
