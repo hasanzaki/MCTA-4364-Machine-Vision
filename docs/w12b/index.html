@@ -108,7 +108,7 @@
     <li><strong>One photo is enough to guess depth</strong>, the same way you can with one eye closed: things that are lower in the picture, bigger,
       sharper, or covering other things are usually nearer. <em>Depth Anything V2</em> learned these clues from millions of images.</li>
     <li><strong>The answer is relative, not metres.</strong> The model knows the person is nearer than the bus, but not that the person is 3 m away.
-      To get metres you need one known distance (Exercise 1) or a stereo camera.</li>
+      To get metres you need a metric model (Step 4), one known distance, or a stereo camera.</li>
   </ol>
   <table><tr><th>Pinhole camera</th><th>Today</th></tr>
   <tr><td>3D point → pixel (<code>u = f·X/Z</code>): depth is lost</td><td>pixel + guessed depth → 3D point: depth comes back</td></tr></table>
@@ -286,48 +286,64 @@ from PIL import Image
 import numpy as np
 import cv2
 
-depth_model = pipeline("depth-estimation", model="depth-anything/Depth-Anything-V2-Small-hf")
-
-
-def get_depth(bgr):
-    """BGR image -&gt; H x W array of 0..255. Big number = NEAR, small number = FAR."""
-    rgb = Image.fromarray(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB))
-    return np.array(depth_model(rgb)["depth"])
-
 
 # ---------- new in Step 4 ----------
 from ultralytics import YOLO
 
 yolo = YOLO("yolo26n.pt")
-TOO_CLOSE = 200                                                     # tune this for your room
-cap = cv2.VideoCapture(0)                                           # 0 = laptop webcam
-while cap.isOpened():
+CAMERA = 0                                                          # wrong camera? try 1
+TOO_CLOSE = 1.0                                                     # warn below this distance (metres)
+SCALE = 0.7                                                         # stand at 1 m, change until it shows 1.0 m
+
+# the METRIC version of the same model: its answer is in metres, so it is not rescaled in every frame
+metre_model = pipeline("depth-estimation", model="depth-anything/Depth-Anything-V2-Metric-Indoor-Small-hf")
+metre_model.image_processor.size = {"height": 364, "width": 364}    # smaller input = about 2x faster
+
+
+def get_metres(bgr):
+    """BGR image -&gt; H x W array of distances in metres. Small number = NEAR."""
+    rgb = Image.fromarray(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB))
+    return metre_model(rgb)["predicted_depth"].squeeze().numpy() * SCALE
+
+
+window = "Step 4 - distance warning (q = quit)"
+cap = cv2.VideoCapture(CAMERA)
+while True:
+    for _ in range(4):
+        cap.grab()                                                  # throw away old frames
     ok, frame = cap.read()
     if not ok:
+        print("No picture from the camera. Close Teams / Zoom, or change CAMERA.")
         break
-    d = get_depth(frame)
-    rp = yolo.predict(frame, classes=[0], verbose=False)[0]         # 0 = person
-    for box in rp.boxes:
+    metres = get_metres(frame)
+    people = yolo.predict(frame, classes=[0], verbose=False)[0]     # 0 = person
+    for box in people.boxes:
         x1, y1, x2, y2 = map(int, box.xyxy[0])
-        score = float(np.median(d[y1:y2, x1:x2]))
-        warn = score &gt; TOO_CLOSE
+        dist = float(np.median(metres[y1:y2, x1:x2]))
+        warn = dist &lt; TOO_CLOSE
         col = (0, 0, 255) if warn else (0, 255, 0)
         cv2.rectangle(frame, (x1, y1), (x2, y2), col, 3)
-        cv2.putText(frame, ("TOO CLOSE " if warn else "") + f"{score:.0f}", (x1, max(y1 - 10, 30)),
+        cv2.putText(frame, ("TOO CLOSE " if warn else "") + f"{dist:.1f} m", (x1 + 5, max(y1 - 10, 30)),
                     cv2.FONT_HERSHEY_SIMPLEX, 1, col, 2)
-    small = cv2.applyColorMap(cv2.resize(d, None, fx=0.3, fy=0.3), cv2.COLORMAP_INFERNO)
+    near8 = (255 * (1 - np.clip(metres / 5, 0, 1))).astype(np.uint8)  # 0 m = bright, 5 m or more = black
+    small = cv2.applyColorMap(cv2.resize(near8, None, fx=0.3, fy=0.3), cv2.COLORMAP_INFERNO)
     frame[:small.shape[0], -small.shape[1]:] = small                # depth preview in the corner
-    cv2.imshow("Step 4 - distance warning", frame)
-    if cv2.waitKey(1) &amp; 0xFF == ord("q"):
+    cv2.imshow(window, frame)
+    key = cv2.waitKey(30) &amp; 0xFF
+    if key == ord("q") or cv2.getWindowProperty(window, cv2.WND_PROP_VISIBLE) &lt; 1:   # q or the X button
         break
 cap.release()
 cv2.destroyAllWindows()
 </code></pre></div>
   <p class="file">Complete program: save it as <code>step4.py</code> and run it. No other step is needed. <a href="step4.py" download>Download step4.py</a></p>
-  <p class="note">The same idea, live. Walk towards your laptop: the box turns <strong>red</strong> when your nearness goes above
-     <code>TOO_CLOSE</code>. The small picture in the top-right corner is the live depth map. Click on the window, then press <strong>q</strong> to stop.</p>
-     <p class="note warn">It is slow: about <strong>1 frame per second</strong> on a laptop CPU, because the depth model is much bigger than YOLO.
-     No webcam? Put a video file path instead of <code>0</code>.</p>
+  <p class="note">The same idea, live. Walk towards your laptop: the box turns <strong>red</strong> when your distance goes below
+     <code>TOO_CLOSE</code> (1 metre). The small picture in the top-right corner is the live depth map. Click on the window, then press <strong>q</strong> to stop.</p>
+     <p class="note"><strong>Why a different model here?</strong> In Steps 1 to 3, the numbers are rescaled in every photo so that the nearest pixel is 255.
+     Alone in front of a webcam, <em>you</em> are the nearest thing, so you would score above 200 both at 1 m and at 2 m, and the warning would never stop.
+     The <strong>metric</strong> version of the same model answers in metres, so the number changes when you move.</p>
+     <p class="note"><strong>Set it for your camera:</strong> stand 1 m from the laptop. If it shows 1.4 m, change <code>SCALE</code> to 0.7 ÷ 1.4 = 0.5.</p>
+     <p class="note warn">The first run downloads this second model (about 100 MB, once). The video is slow, about <strong>2 to 3 frames per second</strong> on a laptop CPU.
+     Wrong camera or a blank picture? Change <code>CAMERA</code> to 1. No webcam? Put a video file path instead of <code>0</code>.</p>
 </section>
 
 <section class="step" id="s5">
@@ -475,8 +491,8 @@ save_relief_stl(relief, "bus_relief.stl")
   <span class="num">Exercises</span>
   <h2>Your turn (no copy-paste)</h2>
   <ol>
-    <li><strong>Metres from one known distance.</strong> In the webcam loop, stand exactly 1 m from the laptop and print your nearness <code>n1</code>.
-      Distance is roughly proportional to 1 / nearness, so at any time <code>distance ≈ 1.0 × n1 / n</code> metres. Print it on the box. Check it at 2 m. How wrong is it? Hint: every frame is rescaled so its nearest pixel becomes 255. What happens to your number when a hand comes close to the camera?</li>
+    <li><strong>How good are the metres?</strong> In Step 4, stand exactly 1 m from the laptop and change <code>SCALE</code> until the box shows 1.0 m.
+      Now stand at 2 m and at 3 m. What does it show, and how big is the error? Then bring your hand close to the camera: does your number change?</li>
     <li><strong>Your own photo.</strong> In <code>step3.py</code>, change the photo to a picture from your phone (a corridor, a car park, your project scene). Which object is nearest? Is it right?</li>
     <li><strong>Stop sign for a robot.</strong> In Step 4, detect <em>any</em> COCO class (remove <code>classes=[0]</code>) and show the name of the nearest object only, in large red text.</li>
     <li><strong>Better relief.</strong> In Step 6, try <code>max_mm=15</code> and a relief 400 px wide. Open both STL files. What changes, and why does the file get bigger?</li>
