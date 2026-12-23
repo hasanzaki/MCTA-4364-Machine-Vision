@@ -109,7 +109,7 @@
     <li><strong>The answer is relative, not metres.</strong> The model knows the person is nearer than the bus, but not that the person is 3 m away.
       To get metres you need one known distance (Exercise 1) or a stereo camera.</li>
   </ol>
-  <table><tr><th>Week 3 camera</th><th>Today</th></tr>
+  <table><tr><th>Pinhole camera</th><th>Today</th></tr>
   <tr><td>3D point → pixel (<code>u = f·X/Z</code>): depth is lost</td><td>pixel + guessed depth → 3D point: depth comes back</td></tr></table>
 </section>
 
@@ -270,7 +270,7 @@ n = near[::step, ::step].astype(np.float32)
 keep = n &gt; 60                                                       # drop the far background (sky, walls)
 Z = 1.0 / (n / 255 + 0.1)                                           # nearness -&gt; distance (relative units)
 f = W                                                               # guessed focal length in pixels
-X = (u - W / 2) * Z / f                                             # Week 3 pinhole model, run backwards
+X = (u - W / 2) * Z / f                                             # pinhole model, run backwards
 Y = (v - H / 2) * Z / f
 X, Y, Z = X[keep], Y[keep], Z[keep]
 rgb = photo[::step, ::step, ::-1][keep] / 255                       # point colours (BGR -&gt; RGB)
@@ -290,11 +290,11 @@ with open("bus_cloud.ply", "w") as fh:                              # PLY = a st
         fh.write(f"{x:.4f} {y:.4f} {z:.4f} {int(rr)} {int(g)} {int(b)}\n")
 print("saved bus_cloud.ply with", len(pts), "points")
 </code></pre></div>
-  <p class="note">Every pixel becomes a 3D point (X, Y, Z). This is the <strong>Week 3 pinhole camera, run backwards</strong>:
+  <p class="note">Every pixel becomes a 3D point (X, Y, Z). This is the <strong>pinhole camera model, run backwards</strong>:
      the camera does <code>u = f·X/Z</code>; we know <code>u</code> and <code>Z</code>, so <code>X = u·Z/f</code>.</p>
      <ul><li><code>Z = 1 / (nearness/255 + 0.1)</code>: big nearness gives a small distance. The units are relative, not metres.</li>
      <li><code>keep = n &gt; 60</code> drops the far sky and walls, which would stretch the plot.</li>
-     <li><code>f = W</code> is a guess for the focal length. A calibrated camera (Week 3) would give the real value.</li></ul>
+     <li><code>f = W</code> is a guess for the focal length. A calibrated camera would give the real value.</li></ul>
      <img class="fig" src="fig_yolo_cloud.jpg" alt="Step 3 nearest-first boxes and Step 5 point cloud">
      <p class="note">Drag the plot with the mouse to rotate it: the people stand <strong>in front of</strong> the bus. The file <code>bus_cloud.ply</code>
      opens in MeshLab, CloudCompare or Open3D.</p>
