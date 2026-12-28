@@ -144,6 +144,8 @@
   <h2>CLIP: which caption fits this photo?</h2>
   <div class="codewrap"><pre><code class="language-python"># ===== Step 1 — CLIP: which caption fits this photo? =====
 print("Loading, please wait (up to 30 seconds) ...")
+import cv2
+import numpy as np
 from transformers import pipeline
 from PIL import Image
 from ultralytics.utils import ASSETS
@@ -156,8 +158,19 @@ captions = ["a bus on a city street", "two men in suits", "a football match", "a
 clip = pipeline("zero-shot-image-classification", model="openai/clip-vit-base-patch32")
 for name, photo in photos.items():
     print(f"\n{name}")
-    for r in clip(photo, candidate_labels=captions):                # best caption first
-        print(f"  {r['score']:6.1%}  {r['label']}")
+    img = cv2.cvtColor(np.array(photo.convert("RGB")), cv2.COLOR_RGB2BGR)   # PIL is RGB, OpenCV is BGR
+    img = cv2.resize(img, None, fx=600 / img.shape[0], fy=600 / img.shape[0])  # 600 px high, fits the screen
+    for i, r in enumerate(clip(photo, candidate_labels=captions)):  # best caption first
+        text = f"{r['score']:6.1%}  {r['label']}"
+        print(f"  {text}")
+        colour = (0, 255, 0) if i == 0 else (255, 255, 255)         # best caption in green
+        cv2.putText(img, text, (10, 30 + 28 * i), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 0), 4)  # black outline
+        cv2.putText(img, text, (10, 30 + 28 * i), cv2.FONT_HERSHEY_SIMPLEX, 0.7, colour, 2)
+    cv2.imshow(name, img)
+
+print("\nClick on a photo window, then press any key to close.")
+cv2.waitKey(0)
+cv2.destroyAllWindows()
 </code></pre></div>
   <p class="file">Complete program: save it as <code>step1.py</code> and run it. No other step is needed. <a href="step1.py" download>Download step1.py</a></p>
   <p class="note">CLIP was trained on about 400 million (photo, caption) pairs from the internet. It learned to say <strong>how well a sentence
@@ -207,6 +220,7 @@ for i, (x1, y1, x2, y2) in enumerate(boxes):
     cv2.rectangle(photo, (x1, y1), (x2, y2), col, 5)
     cv2.putText(photo, f"{sim[i]:.3f}", (x1, max(y1 - 12, 40)), cv2.FONT_HERSHEY_SIMPLEX, 1.2, col, 3)
 cv2.imshow("Step 2 - " + query, cv2.resize(photo, None, fx=0.6, fy=0.6))
+print("\nClick on the photo window, then press any key to close.")
 cv2.waitKey(0)
 cv2.destroyAllWindows()
 </code></pre></div>
@@ -243,6 +257,7 @@ for b in free.boxes:
 
 cv2.imshow("Step 3 - YOLO (80 fixed classes)", cv2.resize(fixed.plot(), None, fx=0.5, fy=0.5))
 cv2.imshow("Step 3 - YOLOE (your words)", cv2.resize(free.plot(), None, fx=0.5, fy=0.5))
+print("\nClick on a photo window, then press any key to close.")
 cv2.waitKey(0)
 cv2.destroyAllWindows()
 </code></pre></div>
@@ -298,6 +313,9 @@ cv2.destroyAllWindows()
   <h2>A small VLM: describe the photo and answer questions</h2>
   <div class="codewrap"><pre><code class="language-python"># ===== Step 5 — A small VLM: describe the photo and answer questions =====
 print("Loading, please wait (up to 30 seconds) ...")
+import cv2
+import numpy as np
+import textwrap
 from transformers import pipeline
 from PIL import Image
 from ultralytics.utils import ASSETS
@@ -310,10 +328,25 @@ vlm = pipeline("image-text-to-text", model="HuggingFaceTB/SmolVLM-256M-Instruct"
 vlm.processor.image_processor.do_image_splitting = False            # one view of the photo: about 10x faster on CPU
 photo.thumbnail((512, 512))                                         # smaller photo = faster answer
 
+img = cv2.cvtColor(np.array(photo.convert("RGB")), cv2.COLOR_RGB2BGR)       # PIL is RGB, OpenCV is BGR
+img = cv2.resize(img, None, fx=600 / img.shape[0], fy=600 / img.shape[0])   # 600 px high, fits the screen
+panel = np.full((600, 620, 3), 255, np.uint8)                       # white space for the questions and answers
+y = 35
 for q in questions:
     chat = [{"role": "user", "content": [{"type": "image", "image": photo}, {"type": "text", "text": q}]}]
     out = vlm(text=chat, max_new_tokens=40)
-    print(f"\nQ: {q}\nA: {out[0]['generated_text'][-1]['content'].strip()}")
+    a = out[0]["generated_text"][-1]["content"].strip()
+    print(f"\nQ: {q}\nA: {a}")
+    for text, colour in [("Q: " + q, (160, 80, 0)), ("A: " + a, (0, 0, 0))]:                # question in blue
+        for line in textwrap.wrap(text, 52):                        # cut long text into short lines
+            cv2.putText(panel, line, (15, y), cv2.FONT_HERSHEY_SIMPLEX, 0.6, colour, 1, cv2.LINE_AA)
+            y += 27
+    y += 20
+
+cv2.imshow("Step 5 - SmolVLM", cv2.hconcat([img, panel]))
+print("\nClick on the photo window, then press any key to close.")
+cv2.waitKey(0)
+cv2.destroyAllWindows()
 </code></pre></div>
   <p class="file">Complete program: save it as <code>step5.py</code> and run it. No other step is needed. <a href="step5.py" download>Download step5.py</a></p>
   <p class="note">A vision-language model (VLM) <strong>writes text</strong> about a photo: a caption, or an answer to your question.

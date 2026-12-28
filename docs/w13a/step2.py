@@ -32,5 +32,6 @@ for i, (x1, y1, x2, y2) in enumerate(boxes):
     cv2.rectangle(photo, (x1, y1), (x2, y2), col, 5)
     cv2.putText(photo, f"{sim[i]:.3f}", (x1, max(y1 - 12, 40)), cv2.FONT_HERSHEY_SIMPLEX, 1.2, col, 3)
 cv2.imshow("Step 2 - " + query, cv2.resize(photo, None, fx=0.6, fy=0.6))
+print("\nClick on the photo window, then press any key to close.")
 cv2.waitKey(0)
 cv2.destroyAllWindows()

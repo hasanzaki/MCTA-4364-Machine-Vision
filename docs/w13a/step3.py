@@ -18,5 +18,6 @@ for b in free.boxes:
 
 cv2.imshow("Step 3 - YOLO (80 fixed classes)", cv2.resize(fixed.plot(), None, fx=0.5, fy=0.5))
 cv2.imshow("Step 3 - YOLOE (your words)", cv2.resize(free.plot(), None, fx=0.5, fy=0.5))
+print("\nClick on a photo window, then press any key to close.")
 cv2.waitKey(0)
 cv2.destroyAllWindows()
