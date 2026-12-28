@@ -5,10 +5,13 @@ from mcp import Client, StdioServerParameters
 
 # ---------- PART A: the SERVER (owns the vision models) ----------
 if "server" in sys.argv:
+    from pathlib import Path
     from mcp.server import MCPServer
     from ultralytics import YOLO
 
-    yolo = YOLO("yolo26n.pt")
+    MODELS = Path.home() / "mv_models"                              # downloaded once, used by every step (same as Week 13A)
+    MODELS.mkdir(exist_ok=True)
+    yolo = YOLO(MODELS / "yolo26n.pt")
     mcp = MCPServer("vision")
 
     @mcp.tool()

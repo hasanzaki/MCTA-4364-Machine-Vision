@@ -2,8 +2,11 @@
 print("Loading, please wait ...")
 from ultralytics import YOLO
 from ultralytics.utils import ASSETS
+from pathlib import Path
 
-yolo = YOLO("yolo26n.pt")
+MODELS = Path.home() / "mv_models"                                  # downloaded once, used by every step (same as Week 13A)
+MODELS.mkdir(exist_ok=True)
+yolo = YOLO(MODELS / "yolo26n.pt")
 
 
 def detect(image: str) -> dict:

@@ -6,11 +6,14 @@ from mcp import Client, StdioServerParameters
 # ---------- PART A: the SERVER (owns the vision models) ----------
 if "server" in sys.argv:
     import os
+    from pathlib import Path
     from mcp.server import MCPServer
     from mcp.server.mcpserver.exceptions import ToolError
     from ultralytics import YOLO
 
-    yolo = YOLO("yolo26n.pt")
+    MODELS = Path.home() / "mv_models"                              # downloaded once, used by every step (same as Week 13A)
+    MODELS.mkdir(exist_ok=True)
+    yolo = YOLO(MODELS / "yolo26n.pt")
     mcp = MCPServer("vision", log_level="ERROR")
 
     @mcp.tool()

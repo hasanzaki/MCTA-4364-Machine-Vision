@@ -11,7 +11,12 @@ photo = Image.open(ASSETS / "bus.jpg")
 # photo = Image.open("my_photo.jpg").convert("RGB")                 # later: try your own photo
 questions = ["Describe this image in one sentence.", "What colour is the bus?", "How many people are in this image?"]
 
-vlm = pipeline("image-text-to-text", model="HuggingFaceTB/SmolVLM-256M-Instruct")
+MODEL = "HuggingFaceTB/SmolVLM-256M-Instruct"
+try:                                                                # already on this computer? then no internet is needed
+    vlm = pipeline("image-text-to-text", model=MODEL, local_files_only=True)
+except OSError:
+    print("First run: downloading SmolVLM (about 500 MB). This happens only once.")
+    vlm = pipeline("image-text-to-text", model=MODEL)
 vlm.processor.image_processor.do_image_splitting = False            # one view of the photo: about 10x faster on CPU
 photo.thumbnail((512, 512))                                         # smaller photo = faster answer
 

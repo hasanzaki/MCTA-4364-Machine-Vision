@@ -2,14 +2,17 @@
 print("Loading, please wait (up to 30 seconds) ...")
 from ultralytics import YOLO
 from glob import glob
+from pathlib import Path
 import cv2
 
+MODELS = Path.home() / "mv_models"                                  # all YOLO files stay here: downloaded once, used by every step
+MODELS.mkdir(exist_ok=True)
 CAMERA = 0                                                          # wrong camera? try 1
 
 if len(glob("autolabel/images/train/*.jpg")) < 5:                   # the photos and labels come from step6.py
     raise SystemExit("Not enough labelled photos. Run step6.py first, in this same folder.")
 
-small = YOLO("yolo11n.pt")                                         # YOLO11 learns faster than YOLO26 from very few photos
+small = YOLO(MODELS / "yolo11n.pt")                                         # YOLO11 learns faster than YOLO26 from very few photos
 small.train(data="autolabel/data.yaml", epochs=10, imgsz=320, workers=0, plots=False,
             batch=4, nbs=4,                                         # very few photos: learn after every 4 photos
             freeze=10)                                              # keep the backbone, train only the rest

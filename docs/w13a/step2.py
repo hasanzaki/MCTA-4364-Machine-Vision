@@ -4,19 +4,28 @@ from transformers import CLIPModel, CLIPProcessor
 from ultralytics import YOLO
 from ultralytics.utils import ASSETS
 from PIL import Image
+from pathlib import Path
 import torch
 import cv2
 
+MODELS = Path.home() / "mv_models"                                  # all YOLO files stay here: downloaded once, used by every step
+MODELS.mkdir(exist_ok=True)
 query = "a man in a beige coat"                                     # try your own words
 
 # 1. YOLO cuts out every person
 photo = cv2.imread(str(ASSETS / "bus.jpg"))
-boxes = YOLO("yolo26n.pt").predict(photo, classes=[0], verbose=False)[0].boxes.xyxy.int().tolist()
+boxes = YOLO(MODELS / "yolo26n.pt").predict(photo, classes=[0], verbose=False)[0].boxes.xyxy.int().tolist()
 crops = [Image.fromarray(cv2.cvtColor(photo[y1:y2, x1:x2], cv2.COLOR_BGR2RGB)) for x1, y1, x2, y2 in boxes]
 
 # 2. CLIP turns the sentence and every crop into a vector of 512 numbers
-model = CLIPModel.from_pretrained("openai/clip-vit-base-patch32")
-processor = CLIPProcessor.from_pretrained("openai/clip-vit-base-patch32")
+CLIP = "openai/clip-vit-base-patch32"
+try:                                                                # already on this computer? then no internet is needed
+    model = CLIPModel.from_pretrained(CLIP, local_files_only=True)
+    processor = CLIPProcessor.from_pretrained(CLIP, local_files_only=True)
+except OSError:
+    print("First run: downloading CLIP (about 600 MB). This happens only once.")
+    model = CLIPModel.from_pretrained(CLIP)
+    processor = CLIPProcessor.from_pretrained(CLIP)
 with torch.no_grad():
     out = model(**processor(text=[query], images=crops, return_tensors="pt", padding=True))
 print("photo vectors:", tuple(out.image_embeds.shape), " text vector:", tuple(out.text_embeds.shape))

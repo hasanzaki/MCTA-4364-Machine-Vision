@@ -11,7 +11,13 @@ photos = {"bus.jpg": Image.open(ASSETS / "bus.jpg"),                # both photo
 # photos = {"mine": Image.open("my_photo.jpg")}                     # later: try your own photo
 captions = ["a bus on a city street", "two men in suits", "a football match", "a cat on a sofa", "a kitchen"]
 
-clip = pipeline("zero-shot-image-classification", model="openai/clip-vit-base-patch32")
+MODEL = "openai/clip-vit-base-patch32"
+try:                                                                # already on this computer? then no internet is needed
+    clip = pipeline("zero-shot-image-classification", model=MODEL, local_files_only=True)
+except OSError:
+    print("First run: downloading CLIP (about 600 MB). This happens only once.")
+    clip = pipeline("zero-shot-image-classification", model=MODEL)
+
 for name, photo in photos.items():
     print(f"\n{name}")
     img = cv2.cvtColor(np.array(photo.convert("RGB")), cv2.COLOR_RGB2BGR)   # PIL is RGB, OpenCV is BGR
