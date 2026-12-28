@@ -137,8 +137,6 @@
   </ol>
   <p class="note warn"><strong>Download the models before class</strong> (about 2 GB in total: CLIP, YOLOE + its text encoder, SmolVLM). Run <code>step1.py</code>, <code>step3.py</code> and <code>step5.py</code> once at home. The campus Wi-Fi will be slow if 40 people download at the same time.</p>
   <p class="note">Steps 4, 6 and 7 use the webcam. To stop, click on the video window and press <strong>q</strong>, or close the window. Wrong camera? Change <code>CAMERA</code> to 1. Each run loads the libraries and the model again, so allow up to 30 seconds (Step 5 needs longer).</p>
-  <p class="note"><strong>Every model is downloaded only once.</strong> The YOLO files are kept in the folder <code>mv_models</code> in your home folder, so you can run the steps from any folder.
-     CLIP and SmolVLM are kept by Hugging Face in its own folder. After the first run, Steps 1 to 6 work without internet. The bar "Loading weights" is not a download: it only reads the model from your disk.</p>
 </section>
 
 <section class="step" id="s1">
@@ -157,13 +155,7 @@ photos = {"bus.jpg": Image.open(ASSETS / "bus.jpg"),                # both photo
 # photos = {"mine": Image.open("my_photo.jpg")}                     # later: try your own photo
 captions = ["a bus on a city street", "two men in suits", "a football match", "a cat on a sofa", "a kitchen"]
 
-MODEL = "openai/clip-vit-base-patch32"
-try:                                                                # already on this computer? then no internet is needed
-    clip = pipeline("zero-shot-image-classification", model=MODEL, local_files_only=True)
-except OSError:
-    print("First run: downloading CLIP (about 600 MB). This happens only once.")
-    clip = pipeline("zero-shot-image-classification", model=MODEL)
-
+clip = pipeline("zero-shot-image-classification", model="openai/clip-vit-base-patch32")
 for name, photo in photos.items():
     print(f"\n{name}")
     img = cv2.cvtColor(np.array(photo.convert("RGB")), cv2.COLOR_RGB2BGR)   # PIL is RGB, OpenCV is BGR
@@ -200,28 +192,19 @@ from transformers import CLIPModel, CLIPProcessor
 from ultralytics import YOLO
 from ultralytics.utils import ASSETS
 from PIL import Image
-from pathlib import Path
 import torch
 import cv2
 
-MODELS = Path.home() / "mv_models"                                  # all YOLO files stay here: downloaded once, used by every step
-MODELS.mkdir(exist_ok=True)
 query = "a man in a beige coat"                                     # try your own words
 
 # 1. YOLO cuts out every person
 photo = cv2.imread(str(ASSETS / "bus.jpg"))
-boxes = YOLO(MODELS / "yolo26n.pt").predict(photo, classes=[0], verbose=False)[0].boxes.xyxy.int().tolist()
+boxes = YOLO("yolo26n.pt").predict(photo, classes=[0], verbose=False)[0].boxes.xyxy.int().tolist()
 crops = [Image.fromarray(cv2.cvtColor(photo[y1:y2, x1:x2], cv2.COLOR_BGR2RGB)) for x1, y1, x2, y2 in boxes]
 
 # 2. CLIP turns the sentence and every crop into a vector of 512 numbers
-CLIP = "openai/clip-vit-base-patch32"
-try:                                                                # already on this computer? then no internet is needed
-    model = CLIPModel.from_pretrained(CLIP, local_files_only=True)
-    processor = CLIPProcessor.from_pretrained(CLIP, local_files_only=True)
-except OSError:
-    print("First run: downloading CLIP (about 600 MB). This happens only once.")
-    model = CLIPModel.from_pretrained(CLIP)
-    processor = CLIPProcessor.from_pretrained(CLIP)
+model = CLIPModel.from_pretrained("openai/clip-vit-base-patch32")
+processor = CLIPProcessor.from_pretrained("openai/clip-vit-base-patch32")
 with torch.no_grad():
     out = model(**processor(text=[query], images=crops, return_tensors="pt", padding=True))
 print("photo vectors:", tuple(out.image_embeds.shape), " text vector:", tuple(out.text_embeds.shape))
@@ -258,21 +241,14 @@ cv2.destroyAllWindows()
 print("Loading, please wait (up to 30 seconds) ...")
 from ultralytics import YOLO, YOLOE
 from ultralytics.utils import ASSETS
-from pathlib import Path
 import cv2
-import os
 
-MODELS = Path.home() / "mv_models"                                  # all YOLO files stay here: downloaded once, used by every step
-MODELS.mkdir(exist_ok=True)
 words = ["bus", "glasses", "sneakers", "beige coat", "traffic sign"]   # any words, no training
 
 photo = cv2.imread(str(ASSETS / "bus.jpg"))
-yolo = YOLO(MODELS / "yolo26n.pt")                                         # normal YOLO: 80 fixed classes
-yoloe = YOLOE(MODELS / "yoloe-26s-seg.pt")                                 # open-vocabulary YOLO
-here = os.getcwd()
-os.chdir(MODELS)                                                    # YOLOE also needs a word model (250 MB): keep it here too
+yolo = YOLO("yolo26n.pt")                                           # normal YOLO: 80 fixed classes
+yoloe = YOLOE("yoloe-26s-seg.pt")                                   # open-vocabulary YOLO
 yoloe.set_classes(words)
-os.chdir(here)
 
 fixed = yolo.predict(photo, verbose=False)[0]
 free = yoloe.predict(photo, conf=0.15, verbose=False)[0]
@@ -303,20 +279,13 @@ cv2.destroyAllWindows()
   <div class="codewrap"><pre><code class="language-python"># ===== Step 4 — Webcam: type what to look for (press q to quit) =====
 print("Loading, please wait (up to 30 seconds) ...")
 from ultralytics import YOLOE
-from pathlib import Path
 import cv2
-import os
 
-MODELS = Path.home() / "mv_models"                                  # all YOLO files stay here: downloaded once, used by every step
-MODELS.mkdir(exist_ok=True)
 CAMERA = 0                                                          # wrong camera? try 1
 
-yoloe = YOLOE(MODELS / "yoloe-26s-seg.pt")
+yoloe = YOLOE("yoloe-26s-seg.pt")
 wanted = input("What should I look for? (example: pen, phone, glasses)  ")   # type in the TERMINAL
-here = os.getcwd()
-os.chdir(MODELS)                                                    # YOLOE also needs a word model (250 MB): keep it here too
 yoloe.set_classes([w.strip() for w in wanted.split(",") if w.strip()] or ["person"])
-os.chdir(here)
 
 window = "Step 4 - open-vocabulary webcam (q = quit)"
 cap = cv2.VideoCapture(CAMERA)
@@ -355,12 +324,7 @@ photo = Image.open(ASSETS / "bus.jpg")
 # photo = Image.open("my_photo.jpg").convert("RGB")                 # later: try your own photo
 questions = ["Describe this image in one sentence.", "What colour is the bus?", "How many people are in this image?"]
 
-MODEL = "HuggingFaceTB/SmolVLM-256M-Instruct"
-try:                                                                # already on this computer? then no internet is needed
-    vlm = pipeline("image-text-to-text", model=MODEL, local_files_only=True)
-except OSError:
-    print("First run: downloading SmolVLM (about 500 MB). This happens only once.")
-    vlm = pipeline("image-text-to-text", model=MODEL)
+vlm = pipeline("image-text-to-text", model="HuggingFaceTB/SmolVLM-256M-Instruct")
 vlm.processor.image_processor.do_image_splitting = False            # one view of the photo: about 10x faster on CPU
 photo.thumbnail((512, 512))                                         # smaller photo = faster answer
 
@@ -401,22 +365,16 @@ cv2.destroyAllWindows()
   <div class="codewrap"><pre><code class="language-python"># ===== Step 6 — Auto-labelling: webcam photos -&gt; YOLO label files =====
 print("Loading, please wait (up to 30 seconds) ...")
 from ultralytics import YOLOE
-from pathlib import Path
 import cv2
 import os
 import shutil
 
-MODELS = Path.home() / "mv_models"                                  # all YOLO files stay here: downloaded once, used by every step
-MODELS.mkdir(exist_ok=True)
 CAMERA = 0                                                          # wrong camera? try 1
 OBJECT = "cup"                                                      # the thing you want to teach a small YOLO
 PHOTOS = 30
 
-yoloe = YOLOE(MODELS / "yoloe-26s-seg.pt")
-here = os.getcwd()
-os.chdir(MODELS)                                                    # YOLOE also needs a word model (250 MB): keep it here too
+yoloe = YOLOE("yoloe-26s-seg.pt")
 yoloe.set_classes([OBJECT])
-os.chdir(here)
 
 shutil.rmtree("autolabel", ignore_errors=True)                      # start again with an empty autolabel folder
 os.makedirs("autolabel/images/train")
@@ -467,17 +425,14 @@ print("saved", saved, "labelled photos in the folder autolabel")
 print("Loading, please wait (up to 30 seconds) ...")
 from ultralytics import YOLO
 from glob import glob
-from pathlib import Path
 import cv2
 
-MODELS = Path.home() / "mv_models"                                  # all YOLO files stay here: downloaded once, used by every step
-MODELS.mkdir(exist_ok=True)
 CAMERA = 0                                                          # wrong camera? try 1
 
 if len(glob("autolabel/images/train/*.jpg")) &lt; 5:                   # the photos and labels come from step6.py
     raise SystemExit("Not enough labelled photos. Run step6.py first, in this same folder.")
 
-small = YOLO(MODELS / "yolo11n.pt")                                         # YOLO11 learns faster than YOLO26 from very few photos
+small = YOLO("yolo11n.pt")                                         # YOLO11 learns faster than YOLO26 from very few photos
 small.train(data="autolabel/data.yaml", epochs=10, imgsz=320, workers=0, plots=False,
             batch=4, nbs=4,                                         # very few photos: learn after every 4 photos
             freeze=10)                                              # keep the backbone, train only the rest

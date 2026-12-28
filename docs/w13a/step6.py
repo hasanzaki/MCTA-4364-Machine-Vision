@@ -1,22 +1,16 @@
 # ===== Step 6 — Auto-labelling: webcam photos -> YOLO label files =====
 print("Loading, please wait (up to 30 seconds) ...")
 from ultralytics import YOLOE
-from pathlib import Path
 import cv2
 import os
 import shutil
 
-MODELS = Path.home() / "mv_models"                                  # all YOLO files stay here: downloaded once, used by every step
-MODELS.mkdir(exist_ok=True)
 CAMERA = 0                                                          # wrong camera? try 1
 OBJECT = "cup"                                                      # the thing you want to teach a small YOLO
 PHOTOS = 30
 
-yoloe = YOLOE(MODELS / "yoloe-26s-seg.pt")
-here = os.getcwd()
-os.chdir(MODELS)                                                    # YOLOE also needs a word model (250 MB): keep it here too
+yoloe = YOLOE("yoloe-26s-seg.pt")
 yoloe.set_classes([OBJECT])
-os.chdir(here)
 
 shutil.rmtree("autolabel", ignore_errors=True)                      # start again with an empty autolabel folder
 os.makedirs("autolabel/images/train")

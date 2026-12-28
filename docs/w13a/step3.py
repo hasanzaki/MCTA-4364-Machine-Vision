@@ -2,21 +2,14 @@
 print("Loading, please wait (up to 30 seconds) ...")
 from ultralytics import YOLO, YOLOE
 from ultralytics.utils import ASSETS
-from pathlib import Path
 import cv2
-import os
 
-MODELS = Path.home() / "mv_models"                                  # all YOLO files stay here: downloaded once, used by every step
-MODELS.mkdir(exist_ok=True)
 words = ["bus", "glasses", "sneakers", "beige coat", "traffic sign"]   # any words, no training
 
 photo = cv2.imread(str(ASSETS / "bus.jpg"))
-yolo = YOLO(MODELS / "yolo26n.pt")                                         # normal YOLO: 80 fixed classes
-yoloe = YOLOE(MODELS / "yoloe-26s-seg.pt")                                 # open-vocabulary YOLO
-here = os.getcwd()
-os.chdir(MODELS)                                                    # YOLOE also needs a word model (250 MB): keep it here too
+yolo = YOLO("yolo26n.pt")                                           # normal YOLO: 80 fixed classes
+yoloe = YOLOE("yoloe-26s-seg.pt")                                   # open-vocabulary YOLO
 yoloe.set_classes(words)
-os.chdir(here)
 
 fixed = yolo.predict(photo, verbose=False)[0]
 free = yoloe.predict(photo, conf=0.15, verbose=False)[0]
