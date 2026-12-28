@@ -5,8 +5,6 @@ from mcp import Client, StdioServerParameters
 
 # ---------- PART A: the SERVER (owns the vision models) ----------
 if "server" in sys.argv:
-    import os
-    from pathlib import Path
     from mcp.server import MCPServer
     from transformers import pipeline
     from ultralytics import YOLO, YOLOE
@@ -14,19 +12,9 @@ if "server" in sys.argv:
     import numpy as np
 
     SCALE = 0.7                                                     # same correction as Week 12B
-    MODELS = Path.home() / "mv_models"                              # downloaded once, used by every step (same as Week 13A)
-    MODELS.mkdir(exist_ok=True)
-    yolo = YOLO(MODELS / "yolo26n.pt")
-    yoloe = YOLOE(MODELS / "yoloe-26s-seg.pt")
-    here = os.getcwd()
-    os.chdir(MODELS)                                                # YOLOE also needs a word model (250 MB): keep it here too
-    yoloe.set_classes(["person"])
-    os.chdir(here)
-    DEPTH = "depth-anything/Depth-Anything-V2-Metric-Indoor-Small-hf"
-    try:                                                            # already on this computer? then no internet is needed
-        metres = pipeline("depth-estimation", model=DEPTH, local_files_only=True)
-    except OSError:
-        metres = pipeline("depth-estimation", model=DEPTH)
+    yolo = YOLO("yolo26n.pt")
+    yoloe = YOLOE("yoloe-26s-seg.pt")
+    metres = pipeline("depth-estimation", model="depth-anything/Depth-Anything-V2-Metric-Indoor-Small-hf")
     mcp = MCPServer("vision")
 
     @mcp.tool()
