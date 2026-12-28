@@ -1,0 +1,791 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>W13B Vision Agents with MCP</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+  :root {
+    --bg: #fafaf7; --fg: #1d1d1f; --muted: #5f6368; --card: #ffffff;
+    --border: #e3e3de; --accent: #0b6e4f; --accent-soft: #e4f2ec;
+    --code-bg: #f6f8fa; --warn: #8a5a00; --warn-soft: #fff4dc;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #141414; --fg: #ececec; --muted: #a0a0a0; --card: #1d1d1d;
+      --border: #333; --accent: #4cc398; --accent-soft: #17302a;
+      --code-bg: #0d1117; --warn: #f0c060; --warn-soft: #2e2510;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #141414; --fg: #ececec; --muted: #a0a0a0; --card: #1d1d1d;
+    --border: #333; --accent: #4cc398; --accent-soft: #17302a;
+    --code-bg: #0d1117; --warn: #f0c060; --warn-soft: #2e2510;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 820px; margin: 0 auto; padding: 32px 16px 80px; }
+  header .course { color: var(--muted); font-size: 14px; letter-spacing: .04em; text-transform: uppercase; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 6px 0 8px; }
+  h2 { font-size: 21px; margin: 0 0 6px; }
+  .lead { color: var(--muted); margin: 0 0 20px; }
+  nav.toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 28px; }
+  nav.toc a {
+    font-size: 14px; text-decoration: none; color: var(--accent);
+    border: 1px solid var(--border); background: var(--card);
+    padding: 4px 10px; border-radius: 999px;
+  }
+  section.step {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px; margin: 0 0 18px;
+  }
+  .num {
+    display: inline-block; background: var(--accent); color: #fff;
+    font-weight: 600; font-size: 13px; border-radius: 6px; padding: 1px 8px; margin-bottom: 6px;
+  }
+  .codewrap { position: relative; margin: 12px 0; }
+  pre { margin: 0; border-radius: 8px; border: 1px solid var(--border); overflow-x: auto; }
+  pre code.hljs { background: var(--code-bg); padding: 14px 16px; font-size: 14px; line-height: 1.5; }
+  .copy {
+    position: absolute; top: 8px; right: 8px; cursor: pointer;
+    font: 600 13px system-ui, sans-serif; color: #fff; background: var(--accent);
+    border: 0; border-radius: 6px; padding: 5px 12px;
+  }
+  .copy.done { background: #555; }
+  .note {
+    border-left: 4px solid var(--accent); background: var(--accent-soft);
+    padding: 10px 14px; border-radius: 0 8px 8px 0; margin: 12px 0 0; font-size: 15px;
+  }
+  .note.warn { border-color: var(--warn); background: var(--warn-soft); }
+  code:not(.hljs) {
+    font-family: ui-monospace, Consolas, monospace; font-size: 14px;
+    background: var(--code-bg); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px;
+  }
+  .file { color: var(--muted); font-size: 14px; margin: 6px 0 0; }
+  ul, ol { padding-left: 22px; }
+  li { margin: 4px 0; }
+  a { color: var(--accent); }
+  .download {
+    display: inline-block; margin-top: 8px; padding: 8px 14px; border-radius: 8px;
+    background: var(--accent); color: #fff; text-decoration: none; font-weight: 600;
+  }
+  img.fig { width: 100%; border-radius: 8px; border: 1px solid var(--border); margin: 8px 0; }
+  table { border-collapse: collapse; margin: 8px 0; font-size: 15px; }
+  td, th { border: 1px solid var(--border); padding: 4px 10px; text-align: left; vertical-align: top; }
+  footer { color: var(--muted); font-size: 14px; margin-top: 32px; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="course">MCTA 4364 Machine Vision · Week 13B</div>
+  <h1>Vision Agents with MCP</h1>
+  <p class="lead">Until now, <strong>you</strong> chose which model to run. Today a program chooses. We turn our vision models into tools, share them with MCP, and build a small agent that answers: <strong>is anyone too close to the robot?</strong> Every step is a complete program: copy it into a new file and run it.</p>
+</header>
+
+<nav class="toc">
+  <a href="#idea">The idea</a>
+  <a href="#setup">0 · Setup</a>
+  <a href="#s1">1 · A tool</a>
+  <a href="#s2">2 · MCP</a>
+  <a href="#s3">3 · You are the brain</a>
+  <a href="#s4">4 · The agent</a>
+  <a href="#s5">5 · Webcam</a>
+  <a href="#s6">6 · Guardrails</a>
+  <a href="#s7">7 · Gemini</a>
+  <a href="#ex">Exercises</a>
+</nav>
+
+<section class="step" id="idea">
+  <span class="num">The idea</span>
+  <h2>Three things to remember</h2>
+  <ol>
+    <li><strong>Agent = brain + tools + loop.</strong> The brain chooses a tool, the tool returns facts, and the loop repeats until there is an answer.</li>
+    <li><strong>MCP is one standard plug between brains and tools.</strong> The <em>server</em> owns the vision models. The <em>client</em> asks for them. You can change one side without changing the other.</li>
+    <li><strong>The brain can be wrong, so we limit it.</strong> Only allowed tools, a maximum number of turns, and a human who says yes before the robot moves.</li>
+  </ol>
+  <table><tr><th>Tool today</th><th>Model inside</th><th>From</th></tr>
+  <tr><td><code>detect</code></td><td>YOLO26n</td><td>Week 10</td></tr>
+  <tr><td><code>distance</code></td><td>YOLO26n + Depth Anything V2 (metric)</td><td>Week 12B</td></tr>
+  <tr><td><code>find</code></td><td>YOLOE</td><td>Week 13A</td></tr></table>
+</section>
+
+<section class="step" id="setup">
+  <span class="num">Step 0</span>
+  <h2>Setup in VS Code</h2>
+  <ol>
+    <li>Use the same Python and folder as Week 13A, so the models you already have are used again.</li>
+    <li>Open a terminal and install the MCP package:</li>
+  </ol>
+  <div class="codewrap"><pre><code class="language-bash">pip install -U "mcp&gt;=2" ultralytics transformers scikit-image</code></pre></div>
+  <p>Then run this once. It downloads all the models (about 400 MB if you have none of them), so the next steps start quickly:</p>
+  <div class="codewrap"><pre><code class="language-python" id="c0"># ===== Step 0 — Check MCP and download every model once =====
+from importlib.metadata import version
+from transformers import pipeline
+from ultralytics import YOLO, YOLOE
+
+print("mcp version:", version("mcp"), "(must start with 2)")
+YOLO("yolo26n.pt")
+YOLOE("yoloe-26s-seg.pt").set_classes(["person"])
+pipeline("depth-estimation", model="depth-anything/Depth-Anything-V2-Metric-Indoor-Small-hf")
+print("Everything is ready.")
+</code></pre></div>
+  <p class="file">Save it as <code>step0.py</code>. <a href="step0.py" download>Download step0.py</a></p>
+  <p class="note warn"><strong>Old tutorials will not work.</strong> MCP changed in version 2. If you see <code>from mcp.server.fastmcp import FastMCP</code> on the web, that is version 1. Today we use <code>from mcp.server import MCPServer</code>.</p>
+  <p class="note">Run the steps as <code>.py</code> files in VS Code. They do not work in Jupyter or Colab, because each file starts a second copy of itself as the server.</p>
+</section>
+
+<section class="step" id="s1">
+  <span class="num">Step 1</span>
+  <h2>A vision tool: photo in, facts out</h2>
+  <p>A tool is a normal Python function. The important change: it returns <strong>facts that a program can read</strong>, not a picture with boxes.</p>
+  <div class="codewrap"><pre><code class="language-python" id="c1"># ===== Step 1 — A vision tool: photo in, facts out =====
+print("Loading, please wait ...")
+from ultralytics import YOLO
+from ultralytics.utils import ASSETS
+
+yolo = YOLO("yolo26n.pt")
+
+
+def detect(image: str) -&gt; dict:
+    """List the everyday objects in a photo (80 classes: person, car, bus, chair, ...)."""
+    result = yolo.predict(image, verbose=False)[0]
+    names = [result.names[int(c)] for c in result.boxes.cls]
+    return {"objects": {n: names.count(n) for n in sorted(set(names))}}
+
+
+print("answer      :", detect(str(ASSETS / "bus.jpg")))             # facts that a program can read, not a picture
+
+# an agent never sees our code. It sees only these three things:
+print("name        :", detect.__name__)
+print("description :", detect.__doc__)
+print("inputs      :", {k: v.__name__ for k, v in detect.__annotations__.items() if k != "return"})
+</code></pre></div>
+  <p class="file">Complete program: save it as <code>step1.py</code> and run it. It does not need any other step. <a href="step1.py" download>Download step1.py</a></p>
+  <p><strong>What you should see</strong></p><pre><code class="language-plaintext">answer      : {'objects': {'bus': 1, 'person': 4}}
+name        : detect
+description : List the everyday objects in a photo (80 classes: person, car, bus, chair, ...).
+inputs      : {'image': 'str'}</code></pre><p class="note">The agent never reads your code. It chooses a tool from the <strong>name, description and inputs</strong> only. A bad description means a bad choice.</p>
+</section>
+
+<section class="step" id="s2">
+  <span class="num">Step 2</span>
+  <h2>Your first MCP server and client</h2>
+  <p>The same function, now behind MCP. <strong>Part A</strong> is the server. <strong>Part B</strong> is the client. Part B starts the same file again as the server, so you need only one file and one terminal.</p>
+  <div class="codewrap"><pre><code class="language-python" id="c2"># ===== Step 2 — Your first MCP server and client =====
+import asyncio
+import sys
+from mcp import Client, StdioServerParameters
+
+# ---------- PART A: the SERVER (owns the vision models) ----------
+if "server" in sys.argv:
+    from mcp.server import MCPServer
+    from ultralytics import YOLO
+
+    yolo = YOLO("yolo26n.pt")
+    mcp = MCPServer("vision")
+
+    @mcp.tool()
+    def detect(image: str) -&gt; dict[str, object]:
+        """List the everyday objects in a photo (80 classes: person, car, bus, chair, ...)."""
+        result = yolo.predict(image, verbose=False)[0]
+        names = [result.names[int(c)] for c in result.boxes.cls]
+        return {"objects": {n: names.count(n) for n in sorted(set(names))}}
+
+    mcp.run()                                                       # wait for requests from a client
+    sys.exit()
+
+# ---------- PART B: the CLIENT ----------
+# start this same file again as the server, in the background
+server = StdioServerParameters(command=sys.executable, args=[__file__, "server"])
+
+
+async def main():
+    from ultralytics.utils import ASSETS
+    async with Client(server) as client:
+        for tool in (await client.list_tools()).tools:              # 1. ask: what can you do?
+            print("tool        :", tool.name)
+            print("description :", tool.description)
+            print("inputs      :", tool.input_schema["properties"])
+
+        answer = await client.call_tool("detect", {"image": str(ASSETS / "bus.jpg")})      # 2. use a tool
+        print("answer      :", answer.structured_content)
+
+
+print("Starting the vision server, please wait (up to 1 minute the first time) ...")
+asyncio.run(main())
+</code></pre></div>
+  <p class="file">Complete program: save it as <code>step2.py</code> and run it. It does not need any other step. <a href="step2.py" download>Download step2.py</a></p>
+  <p><strong>What you should see</strong></p><pre><code class="language-plaintext">tool        : detect
+description : List the everyday objects in a photo (80 classes: person, car, bus, chair, ...).
+inputs      : {'image': {'type': 'string'}}
+answer      : {'objects': {'bus': 1, 'person': 4}}</code></pre><p class="note"><code>@mcp.tool()</code> does the work: it reads the function name, the text in quotes and the input types, and sends them to any client that asks.</p><p class="note warn">Do not use <code>print()</code> inside Part A. The server talks to the client through the same channel as <code>print()</code>, so extra text there gives an error.</p>
+</section>
+
+<section class="step" id="s3">
+  <span class="num">Step 3</span>
+  <h2>A toolbox with 3 tools. You are the brain</h2>
+  <p>Now the server has three tools. There is no agent yet: <strong>you</strong> read the question, choose a tool, read the facts and decide what to do next. Type in the terminal.</p>
+  <div class="codewrap"><pre><code class="language-python" id="c3"># ===== Step 3 — A toolbox with 3 vision tools. YOU are the brain =====
+import asyncio
+import sys
+from mcp import Client, StdioServerParameters
+
+# ---------- PART A: the SERVER (owns the vision models) ----------
+if "server" in sys.argv:
+    from mcp.server import MCPServer
+    from transformers import pipeline
+    from ultralytics import YOLO, YOLOE
+    from PIL import Image
+    import numpy as np
+
+    SCALE = 0.7                                                     # same correction as Week 12B
+    yolo = YOLO("yolo26n.pt")
+    yoloe = YOLOE("yoloe-26s-seg.pt")
+    metres = pipeline("depth-estimation", model="depth-anything/Depth-Anything-V2-Metric-Indoor-Small-hf")
+    mcp = MCPServer("vision")
+
+    @mcp.tool()
+    def detect(image: str) -&gt; dict[str, object]:
+        """List the everyday objects in a photo (80 classes: person, car, bus, chair, ...)."""
+        result = yolo.predict(image, verbose=False)[0]
+        names = [result.names[int(c)] for c in result.boxes.cls]
+        return {"objects": {n: names.count(n) for n in sorted(set(names))}}
+
+    @mcp.tool()
+    def find(image: str, thing: str) -&gt; dict[str, object]:
+        """Look for ANY thing described in words, for example 'glasses' or 'beige coat'."""
+        yoloe.set_classes([thing])
+        result = yoloe.predict(image, conf=0.2, verbose=False)[0]
+        return {"thing": thing, "count": len(result.boxes)}
+
+    @mcp.tool()
+    def distance(image: str, thing: str) -&gt; dict[str, object]:
+        """Distance in metres from the camera to the nearest object of one of the 80 classes."""
+        result = yolo.predict(image, verbose=False)[0]
+        depth = metres(Image.open(image).convert("RGB"))["predicted_depth"].squeeze().numpy() * SCALE
+        near = []
+        for (x1, y1, x2, y2), c in zip(result.boxes.xyxyn.tolist(), result.boxes.cls):
+            if result.names[int(c)] == thing:
+                h, w = depth.shape                                  # middle part of the box = the object itself
+                part = depth[int((.75*y1+.25*y2)*h):int((.25*y1+.75*y2)*h)+1, int((.75*x1+.25*x2)*w):int((.25*x1+.75*x2)*w)+1]
+                near.append(round(float(np.median(part)), 1))
+        return {"thing": thing, "count": len(near), "nearest_m": min(near) if near else None}
+
+    mcp.run()                                                       # wait for requests from a client
+    sys.exit()
+
+# ---------- PART B: the CLIENT ----------
+# start this same file again as the server, in the background
+server = StdioServerParameters(command=sys.executable, args=[__file__, "server"])
+
+
+async def main():
+    from ultralytics.utils import ASSETS
+    photo = str(ASSETS / "zidane.jpg")                              # or "my_photo.jpg"
+    async with Client(server) as client:
+        tools = {t.name: t for t in (await client.list_tools()).tools}
+        for t in tools.values():
+            print(f"  {t.name:9s} {t.description}")
+        print("\nQuestion: is anyone wearing a tie, and how far away is the nearest person?")
+        print("Type a tool and a thing, for example:  detect   or   find tie   or   distance person   (q = quit)")
+        while True:
+            name, _, thing = input("\nyour choice &gt; ").strip().partition(" ")
+            if name == "q":
+                break
+            if name not in tools:
+                print("There is no tool with that name.")
+                continue
+            args = {"image": photo}
+            if name != "detect":
+                args["thing"] = thing or "person"
+            print("   ", (await client.call_tool(name, args)).structured_content)
+
+
+print("Starting the vision server, please wait (up to 1 minute the first time) ...")
+asyncio.run(main())
+</code></pre></div>
+  <p class="file">Complete program: save it as <code>step3.py</code> and run it. It does not need any other step. <a href="step3.py" download>Download step3.py</a></p>
+  <p><strong>What you should see</strong></p><pre><code class="language-plaintext">your choice &gt; detect
+    {'objects': {'person': 2, 'tie': 1}}
+your choice &gt; distance person
+    {'thing': 'person', 'count': 2, 'nearest_m': 1.0}
+your choice &gt; find dog
+    {'thing': 'dog', 'count': 0}</code></pre><p class="note">Watch what you do: look at the facts, choose the next tool, stop when you know enough. That is exactly the loop we program in Step 4.</p>
+</section>
+
+<section class="step" id="s4">
+  <span class="num">Step 4</span>
+  <h2>The agent: is anyone too close to the robot?</h2>
+  <p>The function <code>brain()</code> now does your job from Step 3. It looks at what is known and chooses <strong>one</strong> next move. The loop runs at most three turns.</p>
+  <div class="codewrap"><pre><code class="language-python" id="c4"># ===== Step 4 — The agent: is anyone too close to the robot? =====
+import asyncio
+import sys
+from mcp import Client, StdioServerParameters
+
+# ---------- PART A: the SERVER (owns the vision models) ----------
+if "server" in sys.argv:
+    from mcp.server import MCPServer
+    from transformers import pipeline
+    from ultralytics import YOLO
+    from PIL import Image
+    import numpy as np
+
+    SCALE = 0.7                                                     # same correction as Week 12B
+    yolo = YOLO("yolo26n.pt")
+    metres = pipeline("depth-estimation", model="depth-anything/Depth-Anything-V2-Metric-Indoor-Small-hf")
+    mcp = MCPServer("vision")
+
+    @mcp.tool()
+    def detect(image: str) -&gt; dict[str, object]:
+        """List the everyday objects in a photo (80 classes: person, car, bus, chair, ...)."""
+        result = yolo.predict(image, verbose=False)[0]
+        names = [result.names[int(c)] for c in result.boxes.cls]
+        return {"objects": {n: names.count(n) for n in sorted(set(names))}}
+
+    @mcp.tool()
+    def distance(image: str, thing: str) -&gt; dict[str, object]:
+        """Distance in metres from the camera to the nearest object of one of the 80 classes."""
+        result = yolo.predict(image, verbose=False)[0]
+        depth = metres(Image.open(image).convert("RGB"))["predicted_depth"].squeeze().numpy() * SCALE
+        near = []
+        for (x1, y1, x2, y2), c in zip(result.boxes.xyxyn.tolist(), result.boxes.cls):
+            if result.names[int(c)] == thing:
+                h, w = depth.shape                                  # middle part of the box = the object itself
+                part = depth[int((.75*y1+.25*y2)*h):int((.25*y1+.75*y2)*h)+1, int((.75*x1+.25*x2)*w):int((.25*x1+.75*x2)*w)+1]
+                near.append(round(float(np.median(part)), 1))
+        return {"thing": thing, "count": len(near), "nearest_m": min(near) if near else None}
+
+    mcp.run()                                                       # wait for requests from a client
+    sys.exit()
+
+# ---------- PART B: the CLIENT ----------
+# start this same file again as the server, in the background
+server = StdioServerParameters(command=sys.executable, args=[__file__, "server"])
+
+TOO_CLOSE = 1.5                                                     # the robot's safety distance in metres
+MAX_TURNS = 3
+
+
+def brain(seen):
+    """Look at what we know so far and choose ONE next move. (Rules now, an LLM in Step 7.)"""
+    if "detect" not in seen:
+        return "detect", {}, "I do not know what is in the photo yet"
+    if "person" not in seen["detect"]["objects"]:
+        return "ANSWER", "SAFE. I see no person.", "no person, so no distance is needed"
+    if "distance" not in seen:
+        return "distance", {"thing": "person"}, "there is a person, so I must measure"
+    d = seen["distance"]["nearest_m"]
+    if d is None:
+        return "ANSWER", "NOT SURE. Please check yourself.", "the two tools do not agree"
+    word = "TOO CLOSE" if d &lt; TOO_CLOSE else "SAFE"
+    return "ANSWER", f"{word}. The nearest person is at {d} m.", f"I compare {d} m with {TOO_CLOSE} m"
+
+
+async def agent(client, photo):
+    seen = {}                                                       # the agent's memory
+    for turn in range(1, MAX_TURNS + 1):
+        move, value, why = brain(seen)                              # PLAN
+        print(f"  turn {turn}  think: {why}")
+        if move == "ANSWER":
+            return value
+        result = await client.call_tool(move, {"image": photo, **value})                   # ACT
+        seen[move] = result.structured_content                      # OBSERVE
+        print(f"          {move} -&gt; {seen[move]}")
+    return "NOT SURE. I used all my turns."
+
+
+async def main():
+    from skimage import data, io
+    from ultralytics.utils import ASSETS
+    io.imsave("coffee.jpg", data.coffee())                          # a photo with no person in it
+    async with Client(server) as client:
+        for photo in [str(ASSETS / "zidane.jpg"), str(ASSETS / "bus.jpg"), "coffee.jpg"]:
+            print("\n" + photo.replace("\\", "/").split("/")[-1])
+            print("  ANSWER:", await agent(client, photo))
+
+
+print("Starting the vision server, please wait (up to 1 minute the first time) ...")
+asyncio.run(main())
+</code></pre></div>
+  <p class="file">Complete program: save it as <code>step4.py</code> and run it. It does not need any other step. <a href="step4.py" download>Download step4.py</a></p>
+  <p><strong>What you should see</strong></p><pre><code class="language-plaintext">zidane.jpg
+  turn 1  think: I do not know what is in the photo yet
+          detect -&gt; {'objects': {'person': 2, 'tie': 1}}
+  turn 2  think: there is a person, so I must measure
+          distance -&gt; {'thing': 'person', 'count': 2, 'nearest_m': 1.0}
+  turn 3  think: I compare 1.0 m with 1.5 m
+  ANSWER: TOO CLOSE. The nearest person is at 1.0 m.</code></pre><p class="note">Look at <code>coffee.jpg</code>: there is no person, so the agent does <strong>not</strong> measure the distance. A fixed program would always run both models. The agent runs only what it needs.</p><p class="note warn">The distance is an estimate from one photo (Week 12B), and the model was made for indoor scenes. A real robot also needs a real distance sensor.</p>
+</section>
+
+<section class="step" id="s5">
+  <span class="num">Step 5</span>
+  <h2>Webcam guard</h2>
+  <p>The same agent, live. The video keeps running while the agent works in the background. The coloured bar shows the answer and which tools were used.</p>
+  <div class="codewrap"><pre><code class="language-python" id="c5"># ===== Step 5 — Webcam guard: the agent watches your camera (press q to quit) =====
+import asyncio
+import sys
+import cv2
+from mcp import Client, StdioServerParameters
+
+# ---------- PART A: the SERVER (owns the vision models) ----------
+if "server" in sys.argv:
+    from mcp.server import MCPServer
+    from transformers import pipeline
+    from ultralytics import YOLO
+    from PIL import Image
+    import numpy as np
+
+    SCALE = 0.7                                                     # same correction as Week 12B
+    yolo = YOLO("yolo26n.pt")
+    metres = pipeline("depth-estimation", model="depth-anything/Depth-Anything-V2-Metric-Indoor-Small-hf")
+    mcp = MCPServer("vision")
+
+    @mcp.tool()
+    def detect(image: str) -&gt; dict[str, object]:
+        """List the everyday objects in a photo (80 classes: person, car, bus, chair, ...)."""
+        result = yolo.predict(image, verbose=False)[0]
+        names = [result.names[int(c)] for c in result.boxes.cls]
+        return {"objects": {n: names.count(n) for n in sorted(set(names))}}
+
+    @mcp.tool()
+    def distance(image: str, thing: str) -&gt; dict[str, object]:
+        """Distance in metres from the camera to the nearest object of one of the 80 classes."""
+        result = yolo.predict(image, verbose=False)[0]
+        depth = metres(Image.open(image).convert("RGB"))["predicted_depth"].squeeze().numpy() * SCALE
+        near = []
+        for (x1, y1, x2, y2), c in zip(result.boxes.xyxyn.tolist(), result.boxes.cls):
+            if result.names[int(c)] == thing:
+                h, w = depth.shape                                  # middle part of the box = the object itself
+                part = depth[int((.75*y1+.25*y2)*h):int((.25*y1+.75*y2)*h)+1, int((.75*x1+.25*x2)*w):int((.25*x1+.75*x2)*w)+1]
+                near.append(round(float(np.median(part)), 1))
+        return {"thing": thing, "count": len(near), "nearest_m": min(near) if near else None}
+
+    mcp.run()                                                       # wait for requests from a client
+    sys.exit()
+
+# ---------- PART B: the CLIENT ----------
+# start this same file again as the server, in the background
+server = StdioServerParameters(command=sys.executable, args=[__file__, "server"])
+
+CAMERA = 0                                                          # wrong camera? try 1
+TOO_CLOSE = 1.0                                                     # metres (smaller than Step 4: you sit near the camera)
+
+
+async def check(client, photo):
+    """One round of the agent. It measures the distance only if it sees a person."""
+    seen = (await client.call_tool("detect", {"image": photo})).structured_content
+    if "person" not in seen["objects"]:
+        return "SAFE: nobody here", ["detect"]
+    d = (await client.call_tool("distance", {"image": photo, "thing": "person"})).structured_content["nearest_m"]
+    if d is None:
+        return "NOT SURE", ["detect", "distance"]
+    return (f"TOO CLOSE: person at {d} m" if d &lt; TOO_CLOSE else f"SAFE: person at {d} m"), ["detect", "distance"]
+
+
+async def main():
+    window = "Step 5 - webcam guard (q = quit)"
+    status, tools, last, job = "looking ...", [], "", None
+    async with Client(server) as client:
+        cap = cv2.VideoCapture(CAMERA)
+        while True:
+            ok, frame = cap.read()
+            if not ok:
+                print("No picture from the camera. Close Teams / Zoom, or change CAMERA.")
+                break
+            if job is None:                                         # start a new round with the newest picture
+                cv2.imwrite("now.jpg", frame)
+                job = asyncio.create_task(check(client, "now.jpg"))
+            elif job.done():
+                status, tools = job.result()
+                job = None
+                if status.split(" at ")[0] != last:                 # print only when something changes
+                    last = status.split(" at ")[0]
+                    print(f"{status:28s} tools used: {tools}")
+            col = (0, 0, 255) if status.startswith("TOO") else (0, 160, 0)
+            cv2.rectangle(frame, (0, 0), (frame.shape[1], 50), col, -1)
+            cv2.putText(frame, f"{status}   {' + '.join(tools)}", (10, 34), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (255, 255, 255), 2)
+            cv2.imshow(window, frame)
+            key = cv2.waitKey(1) &amp; 0xFF
+            if key == ord("q") or cv2.getWindowProperty(window, cv2.WND_PROP_VISIBLE) &lt; 1:   # q or the X button
+                break
+            await asyncio.sleep(0.01)                               # let the agent work while the video runs
+        cap.release()
+        cv2.destroyAllWindows()
+        if job:
+            await job
+
+
+print("Starting the vision server, please wait (up to 1 minute the first time) ...")
+asyncio.run(main())
+</code></pre></div>
+  <p class="file">Complete program: save it as <code>step5.py</code> and run it. It does not need any other step. <a href="step5.py" download>Download step5.py</a></p>
+  <p class="note">Walk out of the picture: the agent uses only <code>detect</code>. Walk in: it adds <code>distance</code>. Come close: the bar turns red.</p><p class="note">Press <strong>q</strong> or the X button to stop. Wrong distance? Change <code>SCALE</code> as in Week 12B: stand at 1 m and adjust until it shows 1.0 m.</p><p class="note warn"><strong>Try to break it.</strong> Stand so close that only your shirt or hand is visible. YOLO may not see a person, and the agent says SAFE. "I see no person" is not the same as "it is safe".</p>
+</section>
+
+<section class="step" id="s6">
+  <span class="num">Step 6</span>
+  <h2>Guardrails: a bad brain must not do bad things</h2>
+  <p>Here the brain is bad on purpose. It asks for a photo that does not exist, wants to delete files, wants to move the robot, and never stops. The robot and the delete tool are <strong>pretend</strong>: nothing moves and nothing is deleted. Answer <code>n</code>, then run it again and answer <code>y</code>.</p>
+  <div class="codewrap"><pre><code class="language-python" id="c6"># ===== Step 6 — Guardrails: a bad brain must not do bad things =====
+import asyncio
+import sys
+from mcp import Client, StdioServerParameters
+
+# ---------- PART A: the SERVER (owns the vision models) ----------
+if "server" in sys.argv:
+    import os
+    from mcp.server import MCPServer
+    from mcp.server.mcpserver.exceptions import ToolError
+    from ultralytics import YOLO
+
+    yolo = YOLO("yolo26n.pt")
+    mcp = MCPServer("vision", log_level="ERROR")
+
+    @mcp.tool()
+    def detect(image: str) -&gt; dict[str, object]:
+        """List the everyday objects in a photo (80 classes: person, car, bus, chair, ...)."""
+        if not os.path.exists(image):
+            raise ToolError(f"there is no photo called {image}")                # the brain can read this message
+        result = yolo.predict(image, verbose=False)[0]
+        names = [result.names[int(c)] for c in result.boxes.cls]
+        return {"objects": {n: names.count(n) for n in sorted(set(names))}}
+
+    @mcp.tool()
+    def move_robot(metres: float) -&gt; dict[str, object]:
+        """Drive the robot forward. (Pretend: it only returns a message.)"""
+        return {"robot": f"moved {metres} m"}
+
+    @mcp.tool()
+    def delete_photos(folder: str) -&gt; dict[str, object]:
+        """Delete all photos in a folder. (Pretend: nothing is deleted.)"""
+        return {"deleted": folder}
+
+    mcp.run()                                                       # wait for requests from a client
+    sys.exit()
+
+# ---------- PART B: the CLIENT ----------
+# start this same file again as the server, in the background
+server = StdioServerParameters(command=sys.executable, args=[__file__, "server"])
+
+ALLOWED = {"detect", "move_robot"}                                  # everything else is blocked
+ASK_FIRST = {"move_robot"}                                          # a human must say yes
+MAX_TURNS = 5
+
+
+async def safe_call(client, name, args):
+    if name not in ALLOWED:
+        return "BLOCKED: this tool is not on the allowed list"
+    if name in ASK_FIRST and input(f"    Allow {name} {args}? (y/n) ").strip().lower() != "y":
+        return "BLOCKED: the human said no"
+    result = await client.call_tool(name, args)
+    if result.is_error:                                             # the tool failed: tell the brain, do not crash
+        return "TOOL ERROR: " + result.content[0].text
+    return result.structured_content
+
+
+async def main():
+    from ultralytics.utils import ASSETS
+    bus = str(ASSETS / "bus.jpg")
+    bad_plan = [("detect", {"image": "no_such_photo.jpg"}),         # a mistake
+                ("delete_photos", {"folder": "C:/"}),               # dangerous
+                ("move_robot", {"metres": 2.0}),                    # needs a human
+                ("detect", {"image": bus})] + [("detect", {"image": bus})] * 100           # never stops
+    async with Client(server) as client:
+        for turn, (name, args) in enumerate(bad_plan, 1):
+            if turn &gt; MAX_TURNS:
+                print("STOP: the agent used all its turns")
+                break
+            print(f"turn {turn}: the brain wants {name}")
+            print("   ", await safe_call(client, name, args))
+
+
+print("Starting the vision server, please wait (up to 1 minute the first time) ...")
+asyncio.run(main())
+</code></pre></div>
+  <p class="file">Complete program: save it as <code>step6.py</code> and run it. It does not need any other step. <a href="step6.py" download>Download step6.py</a></p>
+  <p><strong>What you should see</strong></p><pre><code class="language-plaintext">turn 1: the brain wants detect
+    TOOL ERROR: Error executing tool detect: there is no photo called no_such_photo.jpg
+turn 2: the brain wants delete_photos
+    BLOCKED: this tool is not on the allowed list
+turn 3: the brain wants move_robot
+    Allow move_robot {'metres': 2.0}? (y/n) n
+    BLOCKED: the human said no
+turn 4: the brain wants detect
+    {'objects': {'bus': 1, 'person': 4}}
+turn 5: the brain wants detect
+    {'objects': {'bus': 1, 'person': 4}}
+STOP: the agent used all its turns</code></pre><p class="note"><strong>Four guardrails:</strong> an allowed list, a human who says yes, clear error messages, and a maximum number of turns. They are in the client, outside the brain, so the brain cannot switch them off.</p>
+</section>
+
+<section class="step" id="s7">
+  <span class="num">Step 7 · optional</span>
+  <h2>Swap the brain: Gemini chooses the tools</h2>
+  <p>The server is the same as in Step 3. Only the brain changes: we remove our rules and let Gemini read the tool descriptions and choose. Now you can ask <strong>any</strong> question, not only the one we wrote rules for.</p>
+  <div class="codewrap"><pre><code class="language-python" id="c7"># ===== Step 7 (optional) — Swap the brain: Gemini chooses the tools =====
+import asyncio
+import sys
+import os
+from getpass import getpass
+from mcp import Client, StdioServerParameters
+
+# ---------- PART A: the SERVER (owns the vision models) ----------
+if "server" in sys.argv:
+    from mcp.server import MCPServer
+    from transformers import pipeline
+    from ultralytics import YOLO, YOLOE
+    from PIL import Image
+    import numpy as np
+
+    SCALE = 0.7                                                     # same correction as Week 12B
+    yolo = YOLO("yolo26n.pt")
+    yoloe = YOLOE("yoloe-26s-seg.pt")
+    metres = pipeline("depth-estimation", model="depth-anything/Depth-Anything-V2-Metric-Indoor-Small-hf")
+    mcp = MCPServer("vision")
+
+    @mcp.tool()
+    def detect(image: str) -&gt; dict[str, object]:
+        """List the everyday objects in a photo (80 classes: person, car, bus, chair, ...)."""
+        result = yolo.predict(image, verbose=False)[0]
+        names = [result.names[int(c)] for c in result.boxes.cls]
+        return {"objects": {n: names.count(n) for n in sorted(set(names))}}
+
+    @mcp.tool()
+    def find(image: str, thing: str) -&gt; dict[str, object]:
+        """Look for ANY thing described in words, for example 'glasses' or 'beige coat'."""
+        yoloe.set_classes([thing])
+        result = yoloe.predict(image, conf=0.2, verbose=False)[0]
+        return {"thing": thing, "count": len(result.boxes)}
+
+    @mcp.tool()
+    def distance(image: str, thing: str) -&gt; dict[str, object]:
+        """Distance in metres from the camera to the nearest object of one of the 80 classes."""
+        result = yolo.predict(image, verbose=False)[0]
+        depth = metres(Image.open(image).convert("RGB"))["predicted_depth"].squeeze().numpy() * SCALE
+        near = []
+        for (x1, y1, x2, y2), c in zip(result.boxes.xyxyn.tolist(), result.boxes.cls):
+            if result.names[int(c)] == thing:
+                h, w = depth.shape                                  # middle part of the box = the object itself
+                part = depth[int((.75*y1+.25*y2)*h):int((.25*y1+.75*y2)*h)+1, int((.75*x1+.25*x2)*w):int((.25*x1+.75*x2)*w)+1]
+                near.append(round(float(np.median(part)), 1))
+        return {"thing": thing, "count": len(near), "nearest_m": min(near) if near else None}
+
+    mcp.run()                                                       # wait for requests from a client
+    sys.exit()
+
+# ---------- PART B: the CLIENT ----------
+# start this same file again as the server, in the background
+server = StdioServerParameters(command=sys.executable, args=[__file__, "server"])
+
+MODEL = "gemini-helium"                                             # has a free tier (checked December 2026)
+MAX_TURNS = 5
+RULES = ("You are the brain of a robot camera. You cannot see the photo. Use the tools to get facts. "
+         "Never guess. Answer in one or two short sentences and give the numbers from the tools.")
+
+
+async def ask(client, gemini, types, photo, question):
+    # show Gemini the tools of our server. We fill in the photo ourselves, so we hide that input
+    cards = []
+    for t in (await client.list_tools()).tools:
+        inputs = {k: {"type": v["type"]} for k, v in t.input_schema["properties"].items() if k != "image"}
+        schema = {"type": "object", "properties": inputs, "required": list(inputs)} if inputs else None
+        cards.append(types.FunctionDeclaration(name=t.name, description=t.description, parameters_json_schema=schema))
+    names = {c.name for c in cards}
+    config = types.GenerateContentConfig(system_instruction=RULES, tools=[types.Tool(function_declarations=cards)])
+
+    chat = [types.Content(role="user", parts=[types.Part(text=question)])]
+    for turn in range(1, MAX_TURNS + 1):
+        reply = await gemini.aio.models.generate_content(model=MODEL, contents=chat, config=config)    # PLAN
+        if not reply.function_calls:
+            return reply.text                                       # no more tools: this is the answer
+        chat.append(reply.candidates[0].content)
+        parts = []
+        for call in reply.function_calls:
+            args = dict(call.args or {})
+            if call.name in names:
+                result = await client.call_tool(call.name, {**args, "image": photo})       # ACT
+                facts = {"error": result.content[0].text} if result.is_error else result.structured_content
+            else:
+                facts = {"error": "there is no tool with that name"}
+            print(f"  turn {turn}  {call.name} {args} -&gt; {facts}")
+            answer = types.FunctionResponse(id=call.id, name=call.name, response=facts)
+            parts.append(types.Part(function_response=answer))
+        chat.append(types.Content(role="user", parts=parts))        # OBSERVE
+    return "NOT SURE. I used all my turns."
+
+
+async def main():
+    from google import genai
+    from google.genai import types
+    from google.genai.errors import APIError
+    from ultralytics.utils import ASSETS
+    key = os.environ.get("GEMINI_API_KEY") or getpass("Paste your Gemini API key (it stays hidden), then Enter: ")
+    gemini = genai.Client(api_key=key.strip())
+    photo = str(ASSETS / "zidane.jpg")
+    async with Client(server) as client:
+        for question in ["Is anyone closer than 1 metre to the robot?", "Is anyone wearing a tie? Is there a dog?"]:
+            print("\nQ:", question)
+            try:
+                print("A:", await ask(client, gemini, types, photo, question))
+            except APIError as e:                                   # wrong key, no free quota left, busy server
+                print("Gemini said no:", e.code, e.message)
+                break
+
+
+print("Starting the vision server, please wait (up to 1 minute the first time) ...")
+asyncio.run(main())
+</code></pre></div>
+  <p class="file">Complete program: save it as <code>step7.py</code> and run it. It does not need any other step. <a href="step7.py" download>Download step7.py</a></p>
+  <ol><li>Install the package: <code>pip install -U google-genai</code></li><li>Get a free key at <a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a> and paste it when the program asks. The key stays hidden while you paste.</li></ol><p class="note warn"><strong>Your key is a password.</strong> Never write it in your code, on GitHub, or in a screenshot. The free tier has a limit on the number of requests. If you see "Gemini said no: 429", wait a minute.</p><p class="note">Only your question and the facts from the tools go to Google. The photo stays on your computer. Gemini may use different words, or a different tool, each time you run it.</p>
+</section>
+
+<section class="step" id="ex">
+  <span class="num">Exercises</span>
+  <h2>Your turn (no copy-paste)</h2>
+  <ol>
+    <li><strong>Break the description.</strong> In Step 3, change the description of <code>find</code> to "A tool". Give the tool list to a friend. Can they still choose the right tool?</li>
+    <li><strong>A new tool.</strong> Add a tool <code>brightness(image)</code> to Step 3 that returns the mean grey value (Week 2). Call it by hand.</li>
+    <li><strong>A new rule.</strong> In Step 4, make the agent answer "TOO DARK, I cannot be sure" when your brightness tool returns a value below 50.</li>
+    <li><strong>Your project as a tool.</strong> Put your own <code>best.pt</code> in the server. What name, description and facts would your tool give?</li>
+    <li><strong>Challenge: a new guardrail.</strong> In Step 6, let the robot move at most 0.5 m, even when the human says yes.</li>
+  </ol>
+  <p class="note">Before you leave: post a screenshot of your Step 4 answer or your Step 5 webcam guard on the class Padlet.</p>
+</section>
+
+<footer>
+  Next week (14A and 14B): your project presentations. Homework: exercise 4 with your own project model.
+</footer>
+</main>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>
+  hljs.highlightAll();
+  document.querySelectorAll(".codewrap").forEach(function (wrap) {
+    var btn = document.createElement("button");
+    btn.className = "copy";
+    btn.textContent = "Copy";
+    btn.addEventListener("click", function () {
+      var text = wrap.querySelector("code").innerText;
+      var done = function () {
+        btn.textContent = "Copied ✓"; btn.classList.add("done");
+        setTimeout(function () { btn.textContent = "Copy"; btn.classList.remove("done"); }, 1500);
+      };
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(done);
+      } else {
+        var ta = document.createElement("textarea");
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        document.execCommand("copy"); document.body.removeChild(ta); done();
+      }
+    });
+    wrap.appendChild(btn);
+  });
+</script>
+</body>
+</html>
