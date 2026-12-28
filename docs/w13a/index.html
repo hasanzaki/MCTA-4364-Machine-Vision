@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>W13A Vision-Language and Foundation Models</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+  :root {
+    --bg: #fafaf7; --fg: #1d1d1f; --muted: #5f6368; --card: #ffffff;
+    --border: #e3e3de; --accent: #0b6e4f; --accent-soft: #e4f2ec;
+    --code-bg: #f6f8fa; --warn: #8a5a00; --warn-soft: #fff4dc;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #141414; --fg: #ececec; --muted: #a0a0a0; --card: #1d1d1d;
+      --border: #333; --accent: #4cc398; --accent-soft: #17302a;
+      --code-bg: #0d1117; --warn: #f0c060; --warn-soft: #2e2510;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #141414; --fg: #ececec; --muted: #a0a0a0; --card: #1d1d1d;
+    --border: #333; --accent: #4cc398; --accent-soft: #17302a;
+    --code-bg: #0d1117; --warn: #f0c060; --warn-soft: #2e2510;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 820px; margin: 0 auto; padding: 32px 16px 80px; }
+  header .course { color: var(--muted); font-size: 14px; letter-spacing: .04em; text-transform: uppercase; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 6px 0 8px; }
+  h2 { font-size: 21px; margin: 0 0 6px; }
+  .lead { color: var(--muted); margin: 0 0 20px; }
+  nav.toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 28px; }
+  nav.toc a {
+    font-size: 14px; text-decoration: none; color: var(--accent);
+    border: 1px solid var(--border); background: var(--card);
+    padding: 4px 10px; border-radius: 999px;
+  }
+  section.step {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px; margin: 0 0 18px;
+  }
+  .num {
+    display: inline-block; background: var(--accent); color: #fff;
+    font-weight: 600; font-size: 13px; border-radius: 6px; padding: 1px 8px; margin-bottom: 6px;
+  }
+  .codewrap { position: relative; margin: 12px 0; }
+  pre { margin: 0; border-radius: 8px; border: 1px solid var(--border); overflow-x: auto; }
+  pre code.hljs { background: var(--code-bg); padding: 14px 16px; font-size: 14px; line-height: 1.5; }
+  .copy {
+    position: absolute; top: 8px; right: 8px; cursor: pointer;
+    font: 600 13px system-ui, sans-serif; color: #fff; background: var(--accent);
+    border: 0; border-radius: 6px; padding: 5px 12px;
+  }
+  .copy.done { background: #555; }
+  .note {
+    border-left: 4px solid var(--accent); background: var(--accent-soft);
+    padding: 10px 14px; border-radius: 0 8px 8px 0; margin: 12px 0 0; font-size: 15px;
+  }
+  .note.warn { border-color: var(--warn); background: var(--warn-soft); }
+  code:not(.hljs) {
+    font-family: ui-monospace, Consolas, monospace; font-size: 14px;
+    background: var(--code-bg); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px;
+  }
+  .file { color: var(--muted); font-size: 14px; margin: 6px 0 0; }
+  ul, ol { padding-left: 22px; }
+  li { margin: 4px 0; }
+  a { color: var(--accent); }
+  .download {
+    display: inline-block; margin-top: 8px; padding: 8px 14px; border-radius: 8px;
+    background: var(--accent); color: #fff; text-decoration: none; font-weight: 600;
+  }
+  img.fig { width: 100%; border-radius: 8px; border: 1px solid var(--border); margin: 8px 0; }
+  table { border-collapse: collapse; margin: 8px 0; font-size: 15px; }
+  td, th { border: 1px solid var(--border); padding: 4px 10px; text-align: left; vertical-align: top; }
+  footer { color: var(--muted); font-size: 14px; margin-top: 32px; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="course">MCTA 4364 Machine Vision · Week 13A</div>
+  <h1>Vision-Language and Foundation Models</h1>
+  <p class="lead">Until now, every model had a fixed list of classes. Today the models understand <strong>words</strong>: we describe what we want in plain English, and the model finds it, ranks it, or writes about it. At the end, a big model labels photos for us and a small YOLO learns from them. Seven short steps. Every step is a complete program: copy it into a new file and run it.</p>
+</header>
+
+<nav class="toc">
+  <a href="#idea">The idea</a>
+  <a href="#setup">0 · Setup</a>
+  <a href="#s1">1 · CLIP</a>
+  <a href="#s2">2 · CLIP search</a>
+  <a href="#s3">3 · YOLOE</a>
+  <a href="#s4">4 · Webcam</a>
+  <a href="#s5">5 · VLM</a>
+  <a href="#s6">6 · Auto-label</a>
+  <a href="#s7">7 · Train</a>
+  <a href="#ex">Exercises</a>
+</nav>
+
+<section class="step" id="idea">
+  <span class="num">The idea</span>
+  <h2>Three things to remember</h2>
+  <ol>
+    <li><strong>A foundation model is trained once on huge data, then used for many tasks without training.</strong> You have already used two:
+      SAM (Week 11A) and Depth Anything (Week 12B).</li>
+    <li><strong>Text and images in the same space.</strong> CLIP turns a photo and a sentence into vectors of numbers. If they mean the same thing, the vectors are close.
+      That one idea powers zero-shot classification, image search, open-vocabulary detection and VLMs.</li>
+    <li><strong>Big model labels, small model works.</strong> Foundation models are slow and large. In practice they make the labels, and a small YOLO trained on
+      those labels runs in the product.</li>
+  </ol>
+  <table><tr><th>Model</th><th>Input → output</th><th>Week</th></tr>
+  <tr><td>SAM</td><td>photo + click or box → mask</td><td>11A</td></tr>
+  <tr><td>Depth Anything V2</td><td>photo → depth map</td><td>12B</td></tr>
+  <tr><td>CLIP</td><td>photo + sentences → which sentence fits</td><td>today</td></tr>
+  <tr><td>YOLOE</td><td>photo + any words → boxes and masks</td><td>today</td></tr>
+  <tr><td>SmolVLM</td><td>photo + question → text answer</td><td>today</td></tr></table>
+  <table><tr><th>Closed-set (YOLO26n)</th><th>Open-vocabulary (YOLOE)</th></tr>
+  <tr><td>80 fixed classes; a new class needs labelling and training</td><td>any word you type; works at once, but less accurate than a trained model</td></tr></table>
+</section>
+
+<section class="step" id="setup">
+  <span class="num">Step 0</span>
+  <h2>Setup in VS Code</h2>
+  <ol>
+    <li>Use the same Python as Week 12B. Create a folder, e.g. <code>mv_week13</code>, and open it with <em>File → Open Folder</em>.</li>
+    <li>Open a terminal and update the packages:</li>
+  </ol>
+  <div class="codewrap"><pre><code class="language-bash">pip install -U ultralytics transformers</code></pre></div>
+  <ol start="3">
+    <li>For each step, create a <strong>new file</strong>: <code>step1.py</code>, <code>step2.py</code>, and so on.</li>
+    <li>Press <strong>Copy</strong>, paste into the empty file, save (<strong>Ctrl+S</strong>), then press ▶ <strong>Run Python File</strong>. You can run the steps in any order. Only Step 7 needs the photos from Step 6.</li>
+    <li>When an image window opens, click on it and press <strong>any key</strong> to continue. Step 4 asks a question in the <strong>terminal</strong>.</li>
+  </ol>
+  <p class="note warn"><strong>Download the models before class</strong> (about 2 GB in total: CLIP, YOLOE + its text encoder, SmolVLM). Run <code>step1.py</code>, <code>step3.py</code> and <code>step5.py</code> once at home. The campus Wi-Fi will be slow if 40 people download at the same time.</p>
+  <p class="note">Steps 4, 6 and 7 use the webcam. To stop, click on the video window and press <strong>q</strong>, or close the window. Wrong camera? Change <code>CAMERA</code> to 1. Each run loads the libraries and the model again, so allow up to 30 seconds (Step 5 needs longer).</p>
+</section>
+
+<section class="step" id="s1">
+  <span class="num">Step 1</span>
+  <h2>CLIP: which caption fits this photo?</h2>
+  <div class="codewrap"><pre><code class="language-python"># ===== Step 1 — CLIP: which caption fits this photo? =====
+print("Loading, please wait (up to 30 seconds) ...")
+from transformers import pipeline
+from PIL import Image
+from ultralytics.utils import ASSETS
+
+photos = {"bus.jpg": Image.open(ASSETS / "bus.jpg"),                # both photos ship with ultralytics
+          "zidane.jpg": Image.open(ASSETS / "zidane.jpg")}
+# photos = {"mine": Image.open("my_photo.jpg")}                     # later: try your own photo
+captions = ["a bus on a city street", "two men in suits", "a football match", "a cat on a sofa", "a kitchen"]
+
+clip = pipeline("zero-shot-image-classification", model="openai/clip-vit-base-patch32")
+for name, photo in photos.items():
+    print(f"\n{name}")
+    for r in clip(photo, candidate_labels=captions):                # best caption first
+        print(f"  {r['score']:6.1%}  {r['label']}")
+</code></pre></div>
+  <p class="file">Complete program: save it as <code>step1.py</code> and run it. No other step is needed. <a href="step1.py" download>Download step1.py</a></p>
+  <p class="note">CLIP was trained on about 400 million (photo, caption) pairs from the internet. It learned to say <strong>how well a sentence
+     fits a photo</strong>. "Zero-shot" means we never trained it on our labels: we just write them as sentences.</p>
+     <table><tr><th>bus.jpg</th><th>zidane.jpg</th></tr>
+     <tr><td>100.0 % a bus on a city street<br>0.0 % a football match<br>0.0 % two men in suits</td>
+     <td>62.0 % two men in suits<br>38.0 % a football match<br>0.0 % a bus on a city street</td></tr></table>
+     <p class="note">For zidane.jpg both top answers are reasonable: two men in suits, at a football match. The scores always add up to 100 %, so CLIP
+     must pick from <em>your</em> list, even if none of the captions is right.</p>
+     <p class="note warn">The first run downloads CLIP (about 600 MB, once). Run Steps 1, 3 and 5 once at home before class so the models are ready.</p>
+</section>
+
+<section class="step" id="s2">
+  <span class="num">Step 2</span>
+  <h2>CLIP search: find the person from a description</h2>
+  <div class="codewrap"><pre><code class="language-python"># ===== Step 2 — CLIP search: find the person from a description =====
+print("Loading, please wait (up to 30 seconds) ...")
+from transformers import CLIPModel, CLIPProcessor
+from ultralytics import YOLO
+from ultralytics.utils import ASSETS
+from PIL import Image
+import torch
+import cv2
+
+query = "a man in a beige coat"                                     # try your own words
+
+# 1. YOLO cuts out every person
+photo = cv2.imread(str(ASSETS / "bus.jpg"))
+boxes = YOLO("yolo26n.pt").predict(photo, classes=[0], verbose=False)[0].boxes.xyxy.int().tolist()
+crops = [Image.fromarray(cv2.cvtColor(photo[y1:y2, x1:x2], cv2.COLOR_BGR2RGB)) for x1, y1, x2, y2 in boxes]
+
+# 2. CLIP turns the sentence and every crop into a vector of 512 numbers
+model = CLIPModel.from_pretrained("openai/clip-vit-base-patch32")
+processor = CLIPProcessor.from_pretrained("openai/clip-vit-base-patch32")
+with torch.no_grad():
+    out = model(**processor(text=[query], images=crops, return_tensors="pt", padding=True))
+print("photo vectors:", tuple(out.image_embeds.shape), " text vector:", tuple(out.text_embeds.shape))
+
+# 3. dot product = cosine similarity (all vectors have length 1)
+sim = (out.image_embeds @ out.text_embeds.T).squeeze(1).tolist()
+for i, s in enumerate(sim):
+    print(f"person {i}: similarity {s:.3f}")
+
+best = sim.index(max(sim))
+for i, (x1, y1, x2, y2) in enumerate(boxes):
+    col = (0, 0, 255) if i == best else (160, 160, 160)             # red = best match
+    cv2.rectangle(photo, (x1, y1), (x2, y2), col, 5)
+    cv2.putText(photo, f"{sim[i]:.3f}", (x1, max(y1 - 12, 40)), cv2.FONT_HERSHEY_SIMPLEX, 1.2, col, 3)
+cv2.imshow("Step 2 - " + query, cv2.resize(photo, None, fx=0.6, fy=0.6))
+cv2.waitKey(0)
+cv2.destroyAllWindows()
+</code></pre></div>
+  <p class="file">Complete program: save it as <code>step2.py</code> and run it. No other step is needed. <a href="step2.py" download>Download step2.py</a></p>
+  <p class="note">This is the core idea of every vision-language model. CLIP turns a photo into a list of 512 numbers (an <strong>embedding</strong>),
+     and a sentence into 512 numbers in the <strong>same space</strong>. If they mean the same thing, the two vectors point the same way. Their dot product
+     (cosine similarity) measures that.</p>
+     <img class="fig" src="fig_clip_search.jpg" alt="CLIP picks the man in the beige coat">
+     <p class="note">For bus.jpg the man in the beige coat scores <strong>0.281</strong>, the other persons 0.180–0.245. The differences are small but the
+     ranking is right. This is how photo apps search your gallery for "beach at sunset".</p>
+     <p class="note warn">YOLO cuts out the persons first, then CLIP compares each crop with the sentence. Red = best match. Try "a man in a black jacket" or "a person walking".</p>
+</section>
+
+<section class="step" id="s3">
+  <span class="num">Step 3</span>
+  <h2>YOLOE: detect anything you can name</h2>
+  <div class="codewrap"><pre><code class="language-python"># ===== Step 3 — YOLOE: detect anything you can name =====
+print("Loading, please wait (up to 30 seconds) ...")
+from ultralytics import YOLO, YOLOE
+from ultralytics.utils import ASSETS
+import cv2
+
+words = ["bus", "glasses", "sneakers", "beige coat", "traffic sign"]   # any words, no training
+
+photo = cv2.imread(str(ASSETS / "bus.jpg"))
+yolo = YOLO("yolo26n.pt")                                           # normal YOLO: 80 fixed classes
+yoloe = YOLOE("yoloe-26s-seg.pt")                                   # open-vocabulary YOLO
+yoloe.set_classes(words)
+
+fixed = yolo.predict(photo, verbose=False)[0]
+free = yoloe.predict(photo, conf=0.15, verbose=False)[0]
+for b in free.boxes:
+    print(f"{free.names[int(b.cls)]:13s} {float(b.conf):.2f}")
+
+cv2.imshow("Step 3 - YOLO (80 fixed classes)", cv2.resize(fixed.plot(), None, fx=0.5, fy=0.5))
+cv2.imshow("Step 3 - YOLOE (your words)", cv2.resize(free.plot(), None, fx=0.5, fy=0.5))
+cv2.waitKey(0)
+cv2.destroyAllWindows()
+</code></pre></div>
+  <p class="file">Complete program: save it as <code>step3.py</code> and run it. No other step is needed. <a href="step3.py" download>Download step3.py</a></p>
+  <p class="note">Normal YOLO is <strong>closed-set</strong>: it only knows the 80 COCO classes it was trained on. YOLOE is <strong>open-vocabulary</strong>:
+     a CLIP-like text encoder turns your words into vectors, and the detector looks for image regions that match them. No training.</p>
+     <img class="fig" src="fig_yolo_vs_yoloe.jpg" alt="YOLO26n with 80 classes vs YOLOE with our own words">
+     <table><tr><th>Word</th><th>Found (confidence)</th><th>In COCO?</th></tr>
+     <tr><td>bus</td><td>0.90</td><td>yes</td></tr><tr><td>sneakers</td><td>0.79, 0.76, 0.76, 0.76</td><td>no</td></tr>
+     <tr><td>glasses</td><td>0.65, 0.35</td><td>no</td></tr><tr><td>beige coat</td><td>0.55</td><td>no</td></tr>
+     <tr><td>traffic sign</td><td>0.37, 0.33</td><td>no (only "stop sign")</td></tr></table>
+     <p class="note warn">Not every word works: "sunglasses", "handbag" and "shoe" found nothing here, while "glasses" and "sneakers" did. Try several words for the same thing.
+     The first run downloads YOLOE (31 MB) and its text encoder (254 MB).</p>
+</section>
+
+<section class="step" id="s4">
+  <span class="num">Step 4</span>
+  <h2>Webcam: type what to look for</h2>
+  <div class="codewrap"><pre><code class="language-python"># ===== Step 4 — Webcam: type what to look for (press q to quit) =====
+print("Loading, please wait (up to 30 seconds) ...")
+from ultralytics import YOLOE
+import cv2
+
+CAMERA = 0                                                          # wrong camera? try 1
+
+yoloe = YOLOE("yoloe-26s-seg.pt")
+wanted = input("What should I look for? (example: pen, phone, glasses)  ")   # type in the TERMINAL
+yoloe.set_classes([w.strip() for w in wanted.split(",") if w.strip()] or ["person"])
+
+window = "Step 4 - open-vocabulary webcam (q = quit)"
+cap = cv2.VideoCapture(CAMERA)
+while True:
+    ok, frame = cap.read()
+    if not ok:
+        print("No picture from the camera. Close Teams / Zoom, or change CAMERA.")
+        break
+    result = yoloe.predict(frame, conf=0.2, verbose=False)[0]
+    cv2.imshow(window, result.plot())
+    key = cv2.waitKey(1) &amp; 0xFF
+    if key == ord("q") or cv2.getWindowProperty(window, cv2.WND_PROP_VISIBLE) &lt; 1:   # q or the X button
+        break
+cap.release()
+cv2.destroyAllWindows()
+</code></pre></div>
+  <p class="file">Complete program: save it as <code>step4.py</code> and run it. No other step is needed. <a href="step4.py" download>Download step4.py</a></p>
+  <p class="note">The terminal asks for words. Type for example <code>pen, phone, glasses, cup</code> and press Enter, then hold the objects in front
+     of the camera. Click on the video window and press <strong>q</strong> to stop.</p>
+     <p class="note">YOLOE is a YOLO: it runs live on a laptop CPU, at several frames per second. Change the words and the "classes" change at once: no labelling, no training.</p>
+</section>
+
+<section class="step" id="s5">
+  <span class="num">Step 5</span>
+  <h2>A small VLM: describe the photo and answer questions</h2>
+  <div class="codewrap"><pre><code class="language-python"># ===== Step 5 — A small VLM: describe the photo and answer questions =====
+print("Loading, please wait (up to 30 seconds) ...")
+from transformers import pipeline
+from PIL import Image
+from ultralytics.utils import ASSETS
+
+photo = Image.open(ASSETS / "bus.jpg")
+# photo = Image.open("my_photo.jpg").convert("RGB")                 # later: try your own photo
+questions = ["Describe this image in one sentence.", "What colour is the bus?", "How many people are in this image?"]
+
+vlm = pipeline("image-text-to-text", model="HuggingFaceTB/SmolVLM-256M-Instruct")
+vlm.processor.image_processor.do_image_splitting = False            # one view of the photo: about 10x faster on CPU
+photo.thumbnail((512, 512))                                         # smaller photo = faster answer
+
+for q in questions:
+    chat = [{"role": "user", "content": [{"type": "image", "image": photo}, {"type": "text", "text": q}]}]
+    out = vlm(text=chat, max_new_tokens=40)
+    print(f"\nQ: {q}\nA: {out[0]['generated_text'][-1]['content'].strip()}")
+</code></pre></div>
+  <p class="file">Complete program: save it as <code>step5.py</code> and run it. No other step is needed. <a href="step5.py" download>Download step5.py</a></p>
+  <p class="note">A vision-language model (VLM) <strong>writes text</strong> about a photo: a caption, or an answer to your question.
+     SmolVLM-256M is one of the smallest (256 million parameters, about 500 MB). Real answers for bus.jpg:</p>
+     <table><tr><th>Question</th><th>SmolVLM answer</th><th>Right?</th></tr>
+     <tr><td>Describe this image in one sentence.</td><td>"In this image we can see a bus on the road. There are three people standing on the road. There are some plants and trees in the background."</td><td>Mostly</td></tr>
+     <tr><td>What colour is the bus?</td><td>"The bus is blue."</td><td>Yes</td></tr>
+     <tr><td>How many people are in this image?</td><td>"There are three people in the image."</td><td><strong>No</strong>: 4 to 5</td></tr></table>
+     <p class="note warn">A VLM can be wrong and still sound sure. Counting and small details are weak points, especially for small models. Check its answers with a detector (Step 3) before you trust them.</p>
+     <p class="note">Each answer takes about 6–10 s on a laptop CPU. The two settings in the code (one view of the photo, 512 px) make it about 10 times faster.</p>
+</section>
+
+<section class="step" id="s6">
+  <span class="num">Step 6</span>
+  <h2>Auto-labelling: webcam photos → YOLO label files</h2>
+  <div class="codewrap"><pre><code class="language-python"># ===== Step 6 — Auto-labelling: webcam photos -&gt; YOLO label files =====
+print("Loading, please wait (up to 30 seconds) ...")
+from ultralytics import YOLOE
+import cv2
+import os
+import shutil
+
+CAMERA = 0                                                          # wrong camera? try 1
+OBJECT = "cup"                                                      # the thing you want to teach a small YOLO
+PHOTOS = 30
+
+yoloe = YOLOE("yoloe-26s-seg.pt")
+yoloe.set_classes([OBJECT])
+
+shutil.rmtree("autolabel", ignore_errors=True)                      # start again with an empty autolabel folder
+os.makedirs("autolabel/images/train")
+os.makedirs("autolabel/labels/train")
+
+window = "Step 6 - move the object around (q = stop)"
+cap = cv2.VideoCapture(CAMERA)
+saved = 0
+while saved &lt; PHOTOS:
+    ok, frame = cap.read()
+    if not ok:
+        print("No picture from the camera. Close Teams / Zoom, or change CAMERA.")
+        break
+    result = yoloe.predict(frame, conf=0.3, verbose=False)[0]
+    if len(result.boxes) &gt; 0:                                       # found it: save the photo and its label file
+        cv2.imwrite(f"autolabel/images/train/{saved:03d}.jpg", frame)
+        with open(f"autolabel/labels/train/{saved:03d}.txt", "w") as f:
+            for x, y, w, h in result.boxes.xywhn.tolist():          # YOLO format: class cx cy w h (0..1)
+                f.write(f"0 {x:.4f} {y:.4f} {w:.4f} {h:.4f}\n")
+        saved += 1
+    view = result.plot()
+    cv2.putText(view, f"saved {saved}/{PHOTOS}", (10, 35), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 255), 2)
+    cv2.imshow(window, view)
+    key = cv2.waitKey(300) &amp; 0xFF                                   # wait, so that the photos are different
+    if key == ord("q") or cv2.getWindowProperty(window, cv2.WND_PROP_VISIBLE) &lt; 1:   # q or the X button
+        break
+cap.release()
+cv2.destroyAllWindows()
+
+with open("autolabel/data.yaml", "w") as f:
+    f.write(f"path: {os.path.abspath('autolabel')}\ntrain: images/train\nval: images/train\nnames:\n  0: {OBJECT}\n")
+print("saved", saved, "labelled photos in the folder autolabel")
+</code></pre></div>
+  <p class="file">Complete program: save it as <code>step6.py</code> and run it. No other step is needed. <a href="step6.py" download>Download step6.py</a></p>
+  <p class="note">Change <code>OBJECT</code> to something you have on your desk (cup, pen, phone, stapler). Move it around in front of the camera: the code
+     saves 30 photos, and YOLOE writes a YOLO label file for each one. These are exactly the files you labelled by hand in Roboflow.</p>
+     <pre style="margin:8px 0"><code>autolabel/
+  data.yaml
+  images/train/000.jpg … 029.jpg
+  labels/train/000.txt … 029.txt     0 0.5123 0.4410 0.2051 0.3125</code></pre>
+     <p class="note warn">Auto-labels are not perfect. Open a few photos and labels and check them. In a real project you would fix the wrong ones in Roboflow (or with SAM, Week 11A) before training.</p>
+</section>
+
+<section class="step" id="s7">
+  <span class="num">Step 7</span>
+  <h2>Train a small, fast YOLO on the auto-labels</h2>
+  <div class="codewrap"><pre><code class="language-python"># ===== Step 7 — Train a small, fast YOLO on the auto-labels =====
+print("Loading, please wait (up to 30 seconds) ...")
+from ultralytics import YOLO
+from glob import glob
+import cv2
+
+CAMERA = 0                                                          # wrong camera? try 1
+
+if len(glob("autolabel/images/train/*.jpg")) &lt; 5:                   # the photos and labels come from step6.py
+    raise SystemExit("Not enough labelled photos. Run step6.py first, in this same folder.")
+
+small = YOLO("yolo11n.pt")                                         # YOLO11 learns faster than YOLO26 from very few photos
+small.train(data="autolabel/data.yaml", epochs=10, imgsz=320, workers=0, plots=False,
+            batch=4, nbs=4,                                         # very few photos: learn after every 4 photos
+            freeze=10)                                              # keep the backbone, train only the rest
+print("your detector:", small.trainer.best)
+mine = YOLO(small.trainer.best)                                     # best.pt: your own detector
+
+window = "Step 7 - your own detector (q = quit)"
+cap = cv2.VideoCapture(CAMERA)
+while True:
+    ok, frame = cap.read()
+    if not ok:
+        print("No picture from the camera. Close Teams / Zoom, or change CAMERA.")
+        break
+    result = mine.predict(frame, imgsz=320, conf=0.3, verbose=False)[0]
+    cv2.imshow(window, result.plot())
+    key = cv2.waitKey(1) &amp; 0xFF
+    if key == ord("q") or cv2.getWindowProperty(window, cv2.WND_PROP_VISIBLE) &lt; 1:   # q or the X button
+        break
+cap.release()
+cv2.destroyAllWindows()
+</code></pre></div>
+  <p class="file">Complete program: save it as <code>step7.py</code> and run it. It needs the photos from Step 6, so run <code>step6.py</code> first, in the same folder. <a href="step7.py" download>Download step7.py</a></p>
+  <p class="note">The big open-vocabulary model taught a small, fast detector. 10 epochs on 30 photos at 320 px took less than 1 minute on a laptop CPU.
+     Then the webcam runs <strong>your own</strong> detector (<code>best.pt</code>).</p>
+     <p class="note"><strong>Why these settings?</strong> 30 photos is very little. <code>nbs=4</code> updates the model after every 4 photos (the default waits for 64),
+     and <code>freeze=10</code> keeps the backbone that already knows general shapes. We use YOLO11n here because, in our test with 30 photos, YOLO26n drew several boxes on one cup.</p>
+     <p class="note">This is the same idea as Depth Anything (Week 12B) and SAM (Week 11A): a big foundation model labels the data, a small model learns from it
+     and runs fast on a Raspberry Pi or a phone.</p>
+     <p class="note warn">We validate on the training photos here only to keep the demo short. For a real result, collect separate validation photos (Week 10A: data leakage).</p>
+</section>
+
+<section class="step" id="ex">
+  <span class="num">Exercises</span>
+  <h2>Your turn (no copy-paste)</h2>
+  <ol>
+    <li><strong>Trick CLIP.</strong> In Step 1, give zidane.jpg the captions "a happy man" and "an angry man". Then add "a man shouting". What does this tell you about the captions you choose?</li>
+    <li><strong>Search your own photos.</strong> Put 10 photos from your phone in a folder. Use the Step 2 code (without YOLO) to find the photo that best fits a sentence you type.</li>
+    <li><strong>Your project words.</strong> Run YOLOE (Step 3) on a photo from your project with words for your own classes. Which words work, and which need a different word?</li>
+    <li><strong>Catch the VLM.</strong> Ask SmolVLM three questions about one of your own photos where you know the answer. How many are right? Check one answer with YOLOE.</li>
+    <li><strong>Challenge: two classes.</strong> Change Step 6 to auto-label two objects (e.g. cup and phone, class 0 and 1), train in Step 7, and test with both on the desk.</li>
+  </ol>
+  <p class="note">Before you leave: post a screenshot of your Step 4 webcam or your own detector (Step 7) on the class Padlet.</p>
+</section>
+
+<footer>
+  Next session (13B): these models become <strong>tools</strong> that an AI agent can call. Homework: try Step 3 with words from your own project.
+</footer>
+</main>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>
+  hljs.highlightAll();
+  document.querySelectorAll(".codewrap").forEach(function (wrap) {
+    var btn = document.createElement("button");
+    btn.className = "copy";
+    btn.textContent = "Copy";
+    btn.addEventListener("click", function () {
+      var text = wrap.querySelector("code").innerText;
+      var done = function () {
+        btn.textContent = "Copied ✓"; btn.classList.add("done");
+        setTimeout(function () { btn.textContent = "Copy"; btn.classList.remove("done"); }, 1500);
+      };
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(done);
+      } else {
+        var ta = document.createElement("textarea");
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        document.execCommand("copy"); document.body.removeChild(ta); done();
+      }
+    });
+    wrap.appendChild(btn);
+  });
+</script>
+</body>
+</html>
