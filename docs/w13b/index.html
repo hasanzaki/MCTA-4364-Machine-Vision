@@ -106,7 +106,7 @@
   <h2>Three things to remember</h2>
   <ol>
     <li><strong>Agent = brain + tools + loop.</strong> The brain chooses a tool, the tool returns facts, and the loop repeats until there is an answer.</li>
-    <li><strong>MCP is one standard plug between brains and tools.</strong> The <em>server</em> owns the vision models. The <em>client</em> asks for them. You can change one side without changing the other.</li>
+    <li><strong>MCP is one standard protocol between brains and tools.</strong> The <em>server</em> owns the vision models. The <em>client</em> asks for them. You can change one side without changing the other.</li>
     <li><strong>The brain can be wrong, so we limit it.</strong> Only allowed tools, a maximum number of turns, and a human who says yes before the robot moves.</li>
   </ol>
   <table><tr><th>Tool today</th><th>Model inside</th><th>From</th></tr>
@@ -690,13 +690,13 @@ RULES = ("You are the brain of a robot camera. You cannot see the photo. Use the
 
 async def ask(client, gemini, types, photo, question):
     # show Gemini the tools of our server. We fill in the photo ourselves, so we hide that input
-    cards = []
+    definitions = []
     for t in (await client.list_tools()).tools:
         inputs = {k: {"type": v["type"]} for k, v in t.input_schema["properties"].items() if k != "image"}
         schema = {"type": "object", "properties": inputs, "required": list(inputs)} if inputs else None
-        cards.append(types.FunctionDeclaration(name=t.name, description=t.description, parameters_json_schema=schema))
-    names = {c.name for c in cards}
-    config = types.GenerateContentConfig(system_instruction=RULES, tools=[types.Tool(function_declarations=cards)])
+        definitions.append(types.FunctionDeclaration(name=t.name, description=t.description, parameters_json_schema=schema))
+    names = {c.name for c in definitions}
+    config = types.GenerateContentConfig(system_instruction=RULES, tools=[types.Tool(function_declarations=definitions)])
 
     chat = [types.Content(role="user", parts=[types.Part(text=question)])]
     for turn in range(1, MAX_TURNS + 1):

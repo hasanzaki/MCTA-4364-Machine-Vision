@@ -61,13 +61,13 @@ RULES = ("You are the brain of a robot camera. You cannot see the photo. Use the
 
 async def ask(client, gemini, types, photo, question):
     # show Gemini the tools of our server. We fill in the photo ourselves, so we hide that input
-    cards = []
+    definitions = []
     for t in (await client.list_tools()).tools:
         inputs = {k: {"type": v["type"]} for k, v in t.input_schema["properties"].items() if k != "image"}
         schema = {"type": "object", "properties": inputs, "required": list(inputs)} if inputs else None
-        cards.append(types.FunctionDeclaration(name=t.name, description=t.description, parameters_json_schema=schema))
-    names = {c.name for c in cards}
-    config = types.GenerateContentConfig(system_instruction=RULES, tools=[types.Tool(function_declarations=cards)])
+        definitions.append(types.FunctionDeclaration(name=t.name, description=t.description, parameters_json_schema=schema))
+    names = {c.name for c in definitions}
+    config = types.GenerateContentConfig(system_instruction=RULES, tools=[types.Tool(function_declarations=definitions)])
 
     chat = [types.Content(role="user", parts=[types.Part(text=question)])]
     for turn in range(1, MAX_TURNS + 1):
